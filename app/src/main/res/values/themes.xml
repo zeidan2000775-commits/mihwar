@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Mihwar" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mihwar_accent</item>
+        <item name="colorOnPrimary">@color/mihwar_accent_text</item>
+        <item name="android:windowBackground">@color/mihwar_bg</item>
+        <item name="android:statusBarColor">@color/mihwar_elev</item>
+        <item name="android:navigationBarColor">@color/mihwar_elev</item>
+    </style>
+</resources>
