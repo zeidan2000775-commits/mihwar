@@ -5,27 +5,16 @@
     android:layout_height="match_parent"
     android:background="@color/mihwar_bg">
 
-    <!-- LAYER 1: Ultra-Fast Zero-Lag Mihwar Home UI -->
-    <WebView
-        android:id="@+id/homeWebView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:overScrollMode="never" />
-
-    <!-- LAYER 2: Multi-Tab Native Browser -->
     <LinearLayout
-        android:id="@+id/liveWebContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:background="@color/mihwar_bg"
-        android:visibility="gone">
+        android:orientation="vertical">
 
         <ProgressBar
             android:id="@+id/progressBar"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="3dp"
+            android:layout_height="2.5dp"
             android:max="100"
             android:progressTint="@color/mihwar_accent"
             android:visibility="gone" />
@@ -36,37 +25,265 @@
             android:layout_height="wrap_content"
             android:background="#231938"
             android:gravity="center"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
-            android:text="الوضع السري نشط — لا يتم حفظ السجل أو الكوكيز"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="@string/secret_banner_isolated"
             android:textColor="#D4C2F8"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:visibility="gone" />
 
-        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-            android:id="@+id/swipeRefresh"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <FrameLayout
-                android:id="@+id/webViewHost"
+            <!-- NATIVE ONE UI 7 HOME SCREEN -->
+            <ScrollView
+                android:id="@+id/nativeHomeScroll"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@color/mihwar_bg" />
-        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+                android:background="@drawable/bg_home_gradient"
+                android:fillViewport="true"
+                android:overScrollMode="never">
 
-        <!-- Inline Find-in-Page Bar -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="24dp">
+
+                    <!-- De-duplicated One UI Header (F24: 48dp targets, F25: ic_incognito, F34: clean) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/app_name"
+                                android:textColor="@color/mihwar_text"
+                                android:textSize="22sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvHomeShieldSummary"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="الدرع نشط • 0 إعلان محجوب"
+                                android:textColor="@color/mihwar_ok"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <ImageButton
+                            android:id="@+id/btnHomeSecret"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_squircle"
+                            android:contentDescription="@string/cd_secret"
+                            android:padding="12dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_incognito" />
+
+                        <ImageButton
+                            android:id="@+id/btnHomeBookmarks"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="@drawable/bg_squircle"
+                            android:contentDescription="@string/cd_bookmarks"
+                            android:padding="12dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_bookmark" />
+                    </LinearLayout>
+
+                    <!-- Floating Search Pill -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="28dp"
+                        android:layout_marginBottom="22dp"
+                        android:background="@drawable/bg_pill_bar"
+                        android:gravity="center_vertical"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="6dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="@string/cd_search"
+                            android:src="@drawable/ic_search" />
+
+                        <EditText
+                            android:id="@+id/etHomeSearch"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@android:color/transparent"
+                            android:hint="@string/search_hint"
+                            android:imeOptions="actionGo"
+                            android:inputType="textUri"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="8dp"
+                            android:singleLine="true"
+                            android:textColor="@color/mihwar_text"
+                            android:textColorHint="@color/mihwar_muted"
+                            android:textSize="14.5sp" />
+
+                        <ImageButton
+                            android:id="@+id/btnHomeVoice"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/cd_voice"
+                            android:padding="12dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_mic" />
+                    </LinearLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvQuickIcons"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nestedScrollingEnabled="false"
+                        android:overScrollMode="never" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center"
+                        android:text="@string/home_tip"
+                        android:textColor="@color/mihwar_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- LIVE MULTI-TAB WEBVIEW CONTAINER -->
+            <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                android:id="@+id/swipeRefresh"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:id="@+id/webViewHost"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/mihwar_bg" />
+            </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+            <!-- SAFE NATIVE ERROR OVERLAY (F06) -->
+            <LinearLayout
+                android:id="@+id/errorOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/mihwar_bg"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="28dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@string/cd_shield"
+                    android:src="@drawable/ic_shield" />
+
+                <TextView
+                    android:id="@+id/tvErrorTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="تعذّر فتح الصفحة"
+                    android:textColor="@color/mihwar_text"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvErrorDesc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="تحقق من اتصالك بالإنترنت أو من صحة العنوان."
+                    android:textColor="@color/mihwar_muted"
+                    android:textSize="13.5sp" />
+
+                <TextView
+                    android:id="@+id/tvErrorUrl"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:ellipsize="middle"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textColor="@color/mihwar_accent"
+                    android:textSize="12.5sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/btnErrorRetry"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="10dp"
+                        android:background="@drawable/bg_pill_bar"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingStart="22dp"
+                        android:paddingEnd="22dp"
+                        android:text="@string/error_retry"
+                        android:textColor="@color/mihwar_accent"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnErrorHome"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_pill_bar"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="20dp"
+                        android:text="@string/error_home"
+                        android:textColor="@color/mihwar_text"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Inline Find-in-Page Bar (48dp touch targets) -->
         <LinearLayout
             android:id="@+id/findBar"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:background="@color/mihwar_card"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
-            android:paddingEnd="8dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="4dp"
             android:visibility="gone">
 
             <EditText
@@ -75,24 +292,24 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@android:color/transparent"
-                android:hint="العثور على الصفحة..."
+                android:hint="@string/find_hint"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:singleLine="true"
                 android:textColor="@color/mihwar_text"
                 android:textColorHint="@color/mihwar_muted"
-                android:textSize="13sp" />
+                android:textSize="13.5sp" />
 
             <TextView
                 android:id="@+id/btnFindPrev"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:text="السابق"
                 android:textColor="@color/mihwar_accent"
-                android:textSize="12sp"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -100,59 +317,76 @@
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:text="التالي"
                 android:textColor="@color/mihwar_accent"
-                android:textSize="12sp"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
 
             <ImageButton
                 android:id="@+id/btnFindClose"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/ic_close"
-                android:contentDescription="إغلاق البحث" />
+                android:contentDescription="@string/cd_close"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_close" />
         </LinearLayout>
 
-        <!-- One UI 7 Clean Bottom Bar -->
+        <!-- UNIFIED SAMSUNG INTERNET ONE UI 7 BOTTOM CHROME (F24: 48dp targets, F25: HTTPS padlock) -->
         <LinearLayout
-            android:id="@+id/liveBottomBar"
+            android:id="@+id/bottomChrome"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
             android:background="@color/mihwar_elev"
-            android:paddingTop="8dp"
-            android:paddingBottom="6dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp">
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp">
 
             <LinearLayout
+                android:id="@+id/addressBarRow"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
+                android:layout_marginBottom="4dp"
                 android:background="@drawable/bg_pill_bar"
                 android:gravity="center_vertical"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp">
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:visibility="gone">
+
+                <ImageButton
+                    android:id="@+id/btnSiteSecurity"
+                    android:layout_width="44dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_security"
+                    android:padding="12dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_https_ok" />
 
                 <ImageButton
                     android:id="@+id/btnShield"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
+                    android:layout_width="44dp"
+                    android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_shield"
-                    android:contentDescription="درع الحجب" />
+                    android:contentDescription="@string/cd_shield"
+                    android:padding="12dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_shield" />
 
                 <TextView
                     android:id="@+id/tvBlockedBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:paddingEnd="6dp"
                     android:text="0"
                     android:textColor="@color/mihwar_ok"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:paddingEnd="6dp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <EditText
                     android:id="@+id/etAddress"
@@ -167,29 +401,33 @@
                     android:singleLine="true"
                     android:textColor="@color/mihwar_text"
                     android:textColorHint="@color/mihwar_muted"
-                    android:textSize="13sp" />
+                    android:textSize="13.5sp" />
 
                 <ImageButton
                     android:id="@+id/btnVoiceSearchLive"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
+                    android:layout_width="44dp"
+                    android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_mic"
-                    android:contentDescription="بحث صوتي" />
+                    android:contentDescription="@string/cd_voice"
+                    android:padding="12dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_mic" />
 
                 <ImageButton
                     android:id="@+id/btnSpeakPage"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
+                    android:layout_width="44dp"
+                    android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_speaker"
-                    android:contentDescription="المتحدث الصوتي" />
+                    android:contentDescription="@string/cd_speaker"
+                    android:padding="12dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_speaker" />
             </LinearLayout>
 
+            <!-- 6-Icon Samsung Internet Navigation Dock (48dp height) -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="48dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -199,8 +437,17 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_back"
-                    android:contentDescription="رجوع" />
+                    android:contentDescription="@string/cd_back"
+                    android:src="@drawable/ic_back" />
+
+                <ImageButton
+                    android:id="@+id/btnForward"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_forward"
+                    android:src="@drawable/ic_forward" />
 
                 <ImageButton
                     android:id="@+id/btnHome"
@@ -208,8 +455,8 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_home"
-                    android:contentDescription="الرئيسية" />
+                    android:contentDescription="@string/cd_home"
+                    android:src="@drawable/ic_home" />
 
                 <ImageButton
                     android:id="@+id/btnBrowsingAssist"
@@ -217,17 +464,8 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_assist"
-                    android:contentDescription="استكشف معاً" />
-
-                <ImageButton
-                    android:id="@+id/btnVideoAssist"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_video"
-                    android:contentDescription="مساعد الفيديو" />
+                    android:contentDescription="@string/cd_assist"
+                    android:src="@drawable/ic_assist" />
 
                 <FrameLayout
                     android:id="@+id/btnTabsLive"
@@ -239,20 +477,20 @@
                     android:focusable="true">
 
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
                         android:layout_gravity="center"
-                        android:src="@drawable/ic_tabs"
-                        android:contentDescription="التبويبات" />
+                        android:contentDescription="@string/cd_tabs"
+                        android:src="@drawable/ic_tabs" />
 
                     <TextView
                         android:id="@+id/tvTabCountLive"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:text="1"
+                        android:text="0"
                         android:textColor="@color/mihwar_accent"
-                        android:textSize="10sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </FrameLayout>
 
@@ -262,34 +500,34 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_menu"
-                    android:contentDescription="القائمة" />
+                    android:contentDescription="@string/cd_menu"
+                    android:src="@drawable/ic_menu" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- LAYER 3: Visual 2-Column Tab Switcher Overlay (Samsung Internet Style!) -->
+    <!-- VISUAL 2-COLUMN TAB SWITCHER OVERLAY -->
     <LinearLayout
         android:id="@+id/tabSwitcherOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#EE070B12"
+        android:background="#F205080F"
         android:orientation="vertical"
         android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="56dp"
             android:gravity="center_vertical"
             android:paddingStart="16dp"
-            android:paddingEnd="12dp">
+            android:paddingEnd="8dp">
 
             <TextView
                 android:id="@+id/tvTabsHeaderTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="علامات التبويب"
+                android:text="@string/tabs_title"
                 android:textColor="@color/mihwar_text"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -297,20 +535,24 @@
             <TextView
                 android:id="@+id/btnCloseAllTabs"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:padding="10dp"
-                android:text="إغلاق الكل"
+                android:layout_height="48dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/tabs_close_all"
                 android:textColor="@color/mihwar_danger"
-                android:textSize="13sp"
+                android:textSize="13.5sp"
                 android:textStyle="bold" />
 
             <ImageButton
                 android:id="@+id/btnCloseTabOverlay"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/ic_close"
-                android:contentDescription="إغلاق" />
+                android:contentDescription="@string/cd_close"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_close" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -322,7 +564,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="68dp"
             android:gravity="center"
             android:orientation="horizontal"
             android:paddingStart="16dp"
@@ -331,7 +573,7 @@
             <LinearLayout
                 android:id="@+id/btnNewTabFromGrid"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="12dp"
                 android:background="@drawable/bg_pill_bar"
                 android:clickable="true"
@@ -343,23 +585,23 @@
                 <ImageView
                     android:layout_width="20dp"
                     android:layout_height="20dp"
-                    android:src="@drawable/ic_add"
-                    android:contentDescription="تبويب جديد" />
+                    android:contentDescription="@string/tabs_new"
+                    android:src="@drawable/ic_add" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="6dp"
-                    android:text="تبويب جديد"
+                    android:text="@string/tabs_new"
                     android:textColor="@color/mihwar_text"
-                    android:textSize="13sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/btnSecretTabFromGrid"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_pill_bar"
                 android:clickable="true"
                 android:focusable="true"
@@ -368,18 +610,18 @@
                 android:paddingEnd="18dp">
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:src="@drawable/ic_lock"
-                    android:contentDescription="تبويب سري" />
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@string/tabs_secret"
+                    android:src="@drawable/ic_incognito" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="6dp"
-                    android:text="الوضع السري"
+                    android:text="@string/tabs_secret"
                     android:textColor="@color/mihwar_secret"
-                    android:textSize="13sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

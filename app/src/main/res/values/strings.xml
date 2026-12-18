@@ -1,5 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">مِحْوَر</string>
-    <string name="search_hint">البحث أو إدخال URL</string>
+    <string name="search_hint">ابحث أو أدخل عنوان موقع...</string>
+    <string name="find_hint">العثور في الصفحة...</string>
+    <string name="home_tip">اضغط مطوّلاً على أي أيقونة لحذفها • اضغط (+) لإضافة موقع</string>
+    <string name="secret_banner_isolated">الوضع السري المعزول نشط — ملف تعريف منفصل يُمسح عند الإغلاق</string>
+    <string name="secret_banner_partial">الوضع السري (عزل جزئي — حدّث Android System WebView للعزل الكامل)</string>
+    <string name="menu_title">قائمة مِحْوَر</string>
+    <string name="menu_history">سجل التصفح</string>
+    <string name="menu_bookmarks">الإشارات المرجعية</string>
+    <string name="menu_memory">الذاكرة الشخصية</string>
+    <string name="menu_downloads">التنزيلات</string>
+    <string name="menu_video">مساعد الفيديو</string>
+    <string name="menu_pin">تثبيت بالرئيسية</string>
+    <string name="menu_find">بحث بالصفحة</string>
+    <string name="menu_zoom">حجم النص</string>
+    <string name="menu_speaker">المتحدث الصوتي</string>
+    <string name="menu_print">طباعة PDF</string>
+    <string name="menu_clear_data">مسح البيانات</string>
+    <string name="menu_settings">الإعدادات والأمان</string>
+    <string name="tabs_title">علامات التبويب</string>
+    <string name="tabs_close_all">إغلاق الكل</string>
+    <string name="tabs_new">تبويب جديد</string>
+    <string name="tabs_secret">الوضع السري</string>
+    <string name="error_retry">إعادة المحاولة</string>
+    <string name="error_home">الرئيسية</string>
+    <string name="cd_back">رجوع</string>
+    <string name="cd_forward">تقدم</string>
+    <string name="cd_home">الرئيسية</string>
+    <string name="cd_assist">استكشف معاً</string>
+    <string name="cd_tabs">التبويبات</string>
+    <string name="cd_menu">القائمة</string>
+    <string name="cd_close">إغلاق</string>
+    <string name="cd_search">بحث</string>
+    <string name="cd_voice">بحث صوتي</string>
+    <string name="cd_speaker">المتحدث الصوتي</string>
+    <string name="cd_shield">درع الحماية</string>
+    <string name="cd_security">حالة الأمان وإعدادات الموقع</string>
+    <string name="cd_secret">الوضع السري</string>
+    <string name="cd_bookmarks">الإشارات المرجعية</string>
 </resources>

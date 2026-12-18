@@ -1,46 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="128dp"
     android:layout_margin="6dp"
     android:background="@drawable/bg_tab_card"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/tvCardTitle"
+            android:id="@+id/tvTabCardBadge"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingStart="4dp"
-            android:paddingEnd="6dp"
-            android:textColor="@color/mihwar_text"
+            android:text="مفتوح"
+            android:textColor="@color/mihwar_accent"
             android:textSize="12sp"
             android:textStyle="bold" />
 
         <ImageButton
-            android:id="@+id/btnCardClose"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:id="@+id/btnCloseTabCard"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="-10dp"
+            android:layout_marginTop="-10dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_close"
-            android:contentDescription="إغلاق التبويب" />
+            android:contentDescription="@string/cd_close"
+            android:padding="12dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close" />
     </LinearLayout>
 
-    <ImageView
-        android:id="@+id/ivCardThumb"
+    <TextView
+        android:id="@+id/tvTabCardTitle"
         android:layout_width="match_parent"
-        android:layout_height="155dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:background="@color/mihwar_bg"
-        android:scaleType="centerCrop"
-        android:contentDescription="معاينة الصفحة" />
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="@color/mihwar_text"
+        android:textSize="13.5sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvTabCardUrl"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/mihwar_muted"
+        android:textSize="12sp" />
 </LinearLayout>
