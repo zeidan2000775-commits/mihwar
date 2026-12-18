@@ -806,17 +806,17 @@ class MainActivity : AppCompatActivity() {
         val wv = activeTab?.webView ?: return
         toast("جاري تلخيص النص...")
         wv.evaluateJavascript(VideoAssistantJs.extractPageTextJs) { raw ->
-            val text = runCatching { JSONArray("[$raw]").optString(0, "") }.getOrDefault("")
-            if (text.length < 40) {
+            val pageText = runCatching { JSONArray("[$raw]").optString(0, "") }.getOrDefault("")
+            if (pageText.length < 40) {
                 toast("لا يوجد محتوى نصي كافٍ للتلخيص في هذه الصفحة")
                 return@evaluateJavascript
             }
-            val sentences = text.split(Regex("[.!؟\n]+"))
+            val sentences = pageText.split(Regex("[.!؟\n]+"))
                 .map { it.trim() }
                 .filter { it.length in 25..240 }
                 .distinct()
                 .take(4)
-                      val summary = if (sentences.isEmpty()) text.take(420)
+            val summary = if (sentences.isEmpty()) pageText.take(420)
             else sentences.joinToString("\n\n• ", prefix = "• ")
 
             val dialog = BottomSheetDialog(this)
