@@ -1,4 +1,4 @@
-name: Build Mihwar v7 OneUI APK
+name: Build & Test Mihwar v9.1 Complete APK
 
 on:
   push:
@@ -24,14 +24,14 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.9'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Run Unit Tests & Build Debug APK
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
 
-      - name: Upload Mihwar v7 OneUI APK
+      - name: Upload Mihwar v9.1 Complete APK
         uses: actions/upload-artifact@v4
         with:
-          name: Mihwar-v7-OneUI-APK
+          name: Mihwar-v9.1-Complete-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
