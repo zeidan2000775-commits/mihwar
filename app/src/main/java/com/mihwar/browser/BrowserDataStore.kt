@@ -1,203 +1,402 @@
 package com.mihwar.browser
 
-import org.json.JSONArray
-import org.json.JSONObject
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 data class BookmarkItem(val title: String, val url: String, val createdAt: Long)
 data class HistoryItem(val title: String, val url: String, val visitedAt: Long)
 data class MemoryNoteItem(val id: Long, val text: String, val url: String, val createdAt: Long)
-data class DownloadRecord(val fileName: String, val url: String, val mimeType: String, val createdAt: Long)
+data class DownloadRecord(
+    val id: Long = 0L,
+    val fileName: String,
+    val url: String,
+    val mimeType: String,
+    val createdAt: Long,
+    val sourceHost: String = "",
+    val status: DownloadStatus = DownloadStatus.COMPLETED,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = -1L,
+    val systemDownloadId: Long = -1L,
+    val localUri: String = "",
+    val refererUrl: String = "",
+    val userAgent: String = ""
+)
+
+data class PagedResult<T>(
+    val items: List<T>,
+    val totalCount: Int,
+    val hasMore: Boolean
+)
 
 /**
- * F17 & F18: Structured persistence for Bookmarks, 500-entry timestamped History,
- * editable/searchable Personal Memory Notes, and In-App Downloads History.
+ * Room-backed repository for Bookmarks, 500-entry History, Personal Memory Notes,
+ * and Downloads History with indexed search, pagination, off-UI-thread execution,
+ * safe legacy JSON migration, and non-sensitive backup export/import.
  */
-class BrowserDataStore(private val store: MihwarMemoryStore) {
+class BrowserDataStore(
+    private val bookmarkDao: BookmarkDao,
+    private val historyDao: HistoryDao,
+    private val noteDao: MemoryNoteDao,
+    private val downloadDao: DownloadDao,
+    private val legacyStore: KeyValueStore,
+    private val ioExecutor: Executor = Executors.newSingleThreadExecutor()
+) {
+    constructor(db: MihwarDatabase, legacyStore: KeyValueStore) : this(
+        bookmarkDao = db.bookmarkDao(),
+        historyDao = db.historyDao(),
+        noteDao = db.memoryNoteDao(),
+        downloadDao = db.downloadDao(),
+        legacyStore = legacyStore
+    )
+
     companion object {
-        private const val MAX_HISTORY = 500
+        const val MAX_HISTORY = 500
+        const val MAX_DOWNLOADS = 100
+        const val DEFAULT_PAGE_SIZE = 25
     }
 
-    // ---------- BOOKMARKS ----------
-    fun loadBookmarks(): MutableList<BookmarkItem> {
-        val out = mutableListOf<BookmarkItem>()
-        val raw = store.load("bookmarks_v9", "[]")
-        try {
-            val arr = JSONArray(raw)
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                out.add(BookmarkItem(o.optString("t"), o.optString("u"), o.optLong("ts", 0L)))
-            }
-        } catch (_: Exception) {}
-        return out
+    @Volatile
+    private var migrationChecked = false
+
+    fun runMigrationAsync(onDone: ((MigrationReport) -> Unit)? = null) {
+        ioExecutor.execute {
+            val report = ensureMigratedSync()
+            onDone?.invoke(report)
+        }
     }
 
-    fun isBookmarked(url: String): Boolean = loadBookmarks().any { it.url == url }
+    fun ensureMigratedSync(): MigrationReport {
+        if (migrationChecked) return MigrationReport(ran = false, succeeded = true)
+        synchronized(this) {
+            if (migrationChecked) return MigrationReport(ran = false, succeeded = true)
+            val report = LegacyJsonMigrator.migrateIfNeeded(
+                store = legacyStore,
+                bookmarkDao = bookmarkDao,
+                historyDao = historyDao,
+                noteDao = noteDao,
+                downloadDao = downloadDao
+            )
+            if (report.succeeded) migrationChecked = true
+            return report
+        }
+    }
+
+    // ---------- BOOKMARKS (Indexed + Paginated + Async) ----------
+    fun loadBookmarksPage(query: String = "", limit: Int = DEFAULT_PAGE_SIZE, offset: Int = 0): PagedResult<BookmarkItem> {
+        ensureMigratedSync()
+        val q = query.trim()
+        val total = bookmarkDao.count(q)
+        val rows = bookmarkDao.getPage(q, limit, offset).map { BookmarkItem(it.title, it.url, it.createdAt) }
+        return PagedResult(rows, total, offset + rows.size < total)
+    }
+
+    fun loadBookmarksPageAsync(
+        query: String = "",
+        limit: Int = DEFAULT_PAGE_SIZE,
+        offset: Int = 0,
+        onResult: (PagedResult<BookmarkItem>) -> Unit
+    ) = ioExecutor.execute { onResult(loadBookmarksPage(query, limit, offset)) }
+
+    fun isBookmarked(url: String): Boolean {
+        ensureMigratedSync()
+        return bookmarkDao.exists(url)
+    }
+
+    fun isBookmarkedAsync(url: String, onResult: (Boolean) -> Unit) =
+        ioExecutor.execute { onResult(isBookmarked(url)) }
 
     fun toggleBookmark(title: String, url: String): Boolean {
-        val list = loadBookmarks()
-        val existing = list.indexOfFirst { it.url == url }
-        val added = if (existing >= 0) {
-            list.removeAt(existing)
+        ensureMigratedSync()
+        return if (bookmarkDao.exists(url)) {
+            bookmarkDao.deleteByUrl(url)
             false
         } else {
-            list.add(0, BookmarkItem(title.ifBlank { url }, url, System.currentTimeMillis()))
+            bookmarkDao.upsert(BookmarkEntity(url = url, title = title.ifBlank { url }, createdAt = System.currentTimeMillis()))
             true
         }
-        saveBookmarks(list)
-        return added
     }
 
-    fun deleteBookmark(url: String) {
-        val list = loadBookmarks()
-        list.removeAll { it.url == url }
-        saveBookmarks(list)
-    }
+    fun toggleBookmarkAsync(title: String, url: String, onResult: (Boolean) -> Unit) =
+        ioExecutor.execute { onResult(toggleBookmark(title, url)) }
 
-    private fun saveBookmarks(list: List<BookmarkItem>) {
-        val arr = JSONArray()
-        list.forEach { b ->
-            arr.put(JSONObject().apply { put("t", b.title); put("u", b.url); put("ts", b.createdAt) })
+    fun deleteBookmarkAsync(url: String, onDone: () -> Unit = {}) =
+        ioExecutor.execute {
+            ensureMigratedSync()
+            bookmarkDao.deleteByUrl(url)
+            onDone()
         }
-        store.save("bookmarks_v9", arr.toString())
+
+    // ---------- HISTORY (500-entry cap + Secret Mode Guard + Paginated + Async) ----------
+    fun loadHistoryPage(query: String = "", limit: Int = DEFAULT_PAGE_SIZE, offset: Int = 0): PagedResult<HistoryItem> {
+        ensureMigratedSync()
+        val q = query.trim()
+        val total = historyDao.count(q)
+        val rows = historyDao.getPage(q, limit, offset).map { HistoryItem(it.title, it.url, it.visitedAt) }
+        return PagedResult(rows, total, offset + rows.size < total)
     }
 
-    // ---------- HISTORY (500 entries + timestamps + search + delete) ----------
-    fun loadHistory(): MutableList<HistoryItem> {
-        val out = mutableListOf<HistoryItem>()
-        val raw = store.load("history_v9", "")
-        if (raw.isNotBlank()) {
-            try {
-                val arr = JSONArray(raw)
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    out.add(HistoryItem(o.optString("t"), o.optString("u"), o.optLong("ts", 0L)))
-                }
-            } catch (_: Exception) {}
-        } else {
-            // Migrate legacy v8 history cleanly
-            val legacy = store.load("history_v8", "[]")
-            try {
-                val arr = JSONArray(legacy)
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    out.add(HistoryItem(o.optString("t"), o.optString("u"), System.currentTimeMillis()))
-                }
-            } catch (_: Exception) {}
+    fun loadHistoryPageAsync(
+        query: String = "",
+        limit: Int = DEFAULT_PAGE_SIZE,
+        offset: Int = 0,
+        onResult: (PagedResult<HistoryItem>) -> Unit
+    ) = ioExecutor.execute { onResult(loadHistoryPage(query, limit, offset)) }
+
+    fun addHistoryIfAllowed(isSecretTab: Boolean, title: String, url: String, visitedAt: Long = System.currentTimeMillis()): Boolean {
+        if (!SecurityGuard.shouldRecordHistory(isSecretTab, url)) return false
+        ensureMigratedSync()
+        historyDao.upsert(HistoryEntity(url = url, title = title.ifBlank { url }, visitedAt = visitedAt))
+        historyDao.trimToLimit(MAX_HISTORY)
+        return true
+    }
+
+    fun addHistoryAsync(isSecretTab: Boolean, title: String, url: String) {
+        if (!SecurityGuard.shouldRecordHistory(isSecretTab, url)) return
+        ioExecutor.execute { addHistoryIfAllowed(isSecretTab, title, url) }
+    }
+
+    fun deleteHistoryUrlAsync(url: String, onDone: () -> Unit = {}) =
+        ioExecutor.execute {
+            ensureMigratedSync()
+            historyDao.deleteByUrl(url)
+            onDone()
         }
-        return out
-    }
 
-    fun addHistory(title: String, url: String) {
-        val list = loadHistory()
-        list.removeAll { it.url == url }
-        list.add(0, HistoryItem(title.ifBlank { url }, url, System.currentTimeMillis()))
-        val trimmed = if (list.size > MAX_HISTORY) list.subList(0, MAX_HISTORY) else list
-        saveHistory(trimmed)
-    }
-
-    fun deleteHistoryUrl(url: String) {
-        val list = loadHistory()
-        list.removeAll { it.url == url }
-        saveHistory(list)
-    }
-
-    fun clearHistory() {
-        store.save("history_v9", "[]")
-        store.save("history_v8", "[]")
-    }
-
-    private fun saveHistory(list: List<HistoryItem>) {
-        val arr = JSONArray()
-        list.forEach { h ->
-            arr.put(JSONObject().apply { put("t", h.title); put("u", h.url); put("ts", h.visitedAt) })
+    fun clearHistoryAsync(onDone: () -> Unit = {}) =
+        ioExecutor.execute {
+            ensureMigratedSync()
+            historyDao.clearAll()
+            onDone()
         }
-        store.save("history_v9", arr.toString())
+
+    // ---------- PERSONAL MEMORY NOTES (Indexed + Paginated + Async + Export) ----------
+    fun loadNotesPage(query: String = "", limit: Int = DEFAULT_PAGE_SIZE, offset: Int = 0): PagedResult<MemoryNoteItem> {
+        ensureMigratedSync()
+        val q = query.trim()
+        val total = noteDao.count(q)
+        val rows = noteDao.getPage(q, limit, offset).map { MemoryNoteItem(it.id, it.text, it.url, it.createdAt) }
+        return PagedResult(rows, total, offset + rows.size < total)
     }
 
-    // ---------- PERSONAL MEMORY NOTES (edit/delete/search/export/open URL) ----------
-    fun loadNotes(): MutableList<MemoryNoteItem> {
-        val out = mutableListOf<MemoryNoteItem>()
-        val raw = store.load("personal_memory_v9", "")
-        if (raw.isNotBlank()) {
-            try {
-                val arr = JSONArray(raw)
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    out.add(MemoryNoteItem(o.optLong("id", i.toLong()), o.optString("txt"), o.optString("u"), o.optLong("ts", 0L)))
-                }
-            } catch (_: Exception) {}
-        } else {
-            // Migrate legacy string notes
-            val legacy = store.load("personal_memory_v8", "[]")
-            try {
-                val arr = JSONArray(legacy)
-                for (i in 0 until arr.length()) {
-                    out.add(MemoryNoteItem(System.currentTimeMillis() + i, arr.getString(i), "", System.currentTimeMillis()))
-                }
-            } catch (_: Exception) {}
+    fun loadNotesPageAsync(
+        query: String = "",
+        limit: Int = DEFAULT_PAGE_SIZE,
+        offset: Int = 0,
+        onResult: (PagedResult<MemoryNoteItem>) -> Unit
+    ) = ioExecutor.execute { onResult(loadNotesPage(query, limit, offset)) }
+
+    fun addNote(text: String, url: String = "", now: Long = System.currentTimeMillis()) {
+        ensureMigratedSync()
+        noteDao.upsert(MemoryNoteEntity(id = now, text = text, url = url, createdAt = now))
+    }
+
+    fun addNoteAsync(text: String, url: String = "", onDone: () -> Unit = {}) =
+        ioExecutor.execute {
+            addNote(text, url)
+            onDone()
         }
-        return out
-    }
 
-    fun addNote(text: String, url: String = "") {
-        val list = loadNotes()
-        list.add(0, MemoryNoteItem(System.currentTimeMillis(), text, url, System.currentTimeMillis()))
-        saveNotes(list)
-    }
-
-    fun updateNote(id: Long, newText: String) {
-        val list = loadNotes()
-        val idx = list.indexOfFirst { it.id == id }
-        if (idx >= 0) {
-            list[idx] = list[idx].copy(text = newText)
-            saveNotes(list)
+    fun updateNoteAsync(id: Long, newText: String, onDone: () -> Unit = {}) =
+        ioExecutor.execute {
+            ensureMigratedSync()
+            noteDao.updateText(id, newText)
+            onDone()
         }
-    }
 
-    fun deleteNote(id: Long) {
-        val list = loadNotes()
-        list.removeAll { it.id == id }
-        saveNotes(list)
-    }
+    fun deleteNoteAsync(id: Long, onDone: () -> Unit = {}) =
+        ioExecutor.execute {
+            ensureMigratedSync()
+            noteDao.deleteById(id)
+            onDone()
+        }
 
     fun exportNotesText(): String {
-        val list = loadNotes()
+        ensureMigratedSync()
+        val list = noteDao.getAll()
         if (list.isEmpty()) return ""
         return list.joinToString("\n\n---\n\n") { n ->
             if (n.url.isNotBlank()) "${n.text}\n${n.url}" else n.text
         }
     }
 
-    private fun saveNotes(list: List<MemoryNoteItem>) {
-        val arr = JSONArray()
-        list.forEach { n ->
-            arr.put(JSONObject().apply { put("id", n.id); put("txt", n.text); put("u", n.url); put("ts", n.createdAt) })
-        }
-        store.save("personal_memory_v9", arr.toString())
+    fun exportNotesTextAsync(onResult: (String) -> Unit) =
+        ioExecutor.execute { onResult(exportNotesText()) }
+
+    // ---------- IN-APP DOWNLOADS CENTER (Paginated + Progress + Status + Dedup) ----------
+    private fun DownloadEntity.toRecord() = DownloadRecord(
+        id = id,
+        fileName = fileName,
+        url = url,
+        mimeType = mimeType,
+        createdAt = createdAt,
+        sourceHost = sourceHost.ifBlank { UrlResolver.extractHost(refererUrl).ifBlank { UrlResolver.extractHost(url) } },
+        status = DownloadStatus.fromName(status),
+        downloadedBytes = downloadedBytes,
+        totalBytes = totalBytes,
+        systemDownloadId = systemDownloadId,
+        localUri = localUri,
+        refererUrl = refererUrl,
+        userAgent = userAgent
+    )
+
+    fun loadDownloadsPage(limit: Int = DEFAULT_PAGE_SIZE, offset: Int = 0): PagedResult<DownloadRecord> {
+        ensureMigratedSync()
+        val total = downloadDao.count()
+        val rows = downloadDao.getPage(limit, offset).map { it.toRecord() }
+        return PagedResult(rows, total, offset + rows.size < total)
     }
 
-    // ---------- IN-APP DOWNLOADS HISTORY ----------
-    fun loadDownloads(): MutableList<DownloadRecord> {
-        val out = mutableListOf<DownloadRecord>()
-        val raw = store.load("downloads_v9", "[]")
-        try {
-            val arr = JSONArray(raw)
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                out.add(DownloadRecord(o.optString("n"), o.optString("u"), o.optString("m"), o.optLong("ts", 0L)))
-            }
-        } catch (_: Exception) {}
-        return out
+    fun loadDownloadsPageAsync(
+        limit: Int = DEFAULT_PAGE_SIZE,
+        offset: Int = 0,
+        onResult: (PagedResult<DownloadRecord>) -> Unit
+    ) = ioExecutor.execute { onResult(loadDownloadsPage(limit, offset)) }
+
+    fun loadActiveDownloadsSync(): List<DownloadRecord> {
+        ensureMigratedSync()
+        return downloadDao.getActiveDownloads().map { it.toRecord() }
     }
 
-    fun addDownload(fileName: String, url: String, mimeType: String) {
-        val list = loadDownloads()
-        list.add(0, DownloadRecord(fileName, url, mimeType, System.currentTimeMillis()))
-        val trimmed = if (list.size > 100) list.subList(0, 100) else list
-        val arr = JSONArray()
-        trimmed.forEach { d ->
-            arr.put(JSONObject().apply { put("n", d.fileName); put("u", d.url); put("m", d.mimeType); put("ts", d.createdAt) })
-        }
-        store.save("downloads_v9", arr.toString())
+    fun resolveUniqueDownloadNameSync(desiredName: String): String {
+        ensureMigratedSync()
+        return DownloadHelper.resolveUniqueFileName(desiredName, downloadDao.getAllFileNames())
     }
+
+    fun addDownload(
+        fileName: String,
+        url: String,
+        mimeType: String,
+        now: Long = System.currentTimeMillis(),
+        sourceHost: String = "",
+        status: DownloadStatus = DownloadStatus.COMPLETED,
+        downloadedBytes: Long = 0L,
+        totalBytes: Long = -1L,
+        systemDownloadId: Long = -1L,
+        localUri: String = "",
+        refererUrl: String = "",
+        userAgent: String = "",
+        isSecretTab: Boolean = false
+    ): Long {
+        // Security: Secret Mode downloads must NEVER leak into normal Downloads history
+        if (isSecretTab) return -1L
+        ensureMigratedSync()
+        val insertedId = downloadDao.insert(
+            DownloadEntity(
+                fileName = fileName,
+                url = url,
+                sourceHost = sourceHost.ifBlank { UrlResolver.extractHost(refererUrl).ifBlank { UrlResolver.extractHost(url) } },
+                mimeType = mimeType,
+                status = status.name,
+                downloadedBytes = downloadedBytes,
+                totalBytes = totalBytes,
+                systemDownloadId = systemDownloadId,
+                localUri = localUri,
+                refererUrl = refererUrl,
+                userAgent = userAgent,
+                createdAt = now
+            )
+        )
+        downloadDao.trimToLimit(MAX_DOWNLOADS)
+        return insertedId
+    }
+
+    fun addDownloadAsync(
+        fileName: String,
+        url: String,
+        mimeType: String,
+        sourceHost: String = "",
+        status: DownloadStatus = DownloadStatus.COMPLETED,
+        downloadedBytes: Long = 0L,
+        totalBytes: Long = -1L,
+        systemDownloadId: Long = -1L,
+        localUri: String = "",
+        refererUrl: String = "",
+        userAgent: String = "",
+        isSecretTab: Boolean = false,
+        onInserted: (Long) -> Unit = {}
+    ) = ioExecutor.execute {
+        val id = addDownload(
+            fileName = fileName,
+            url = url,
+            mimeType = mimeType,
+            sourceHost = sourceHost,
+            status = status,
+            downloadedBytes = downloadedBytes,
+            totalBytes = totalBytes,
+            systemDownloadId = systemDownloadId,
+            localUri = localUri,
+            refererUrl = refererUrl,
+            userAgent = userAgent,
+            isSecretTab = isSecretTab
+        )
+        onInserted(id)
+    }
+
+    fun updateDownloadProgressAsync(
+        id: Long,
+        status: DownloadStatus,
+        downloadedBytes: Long,
+        totalBytes: Long,
+        localUri: String = "",
+        onDone: () -> Unit = {}
+    ) = ioExecutor.execute {
+        if (id > 0L) downloadDao.updateProgress(id, status.name, downloadedBytes, totalBytes, localUri)
+        onDone()
+    }
+
+    fun updateDownloadStatusAsync(id: Long, status: DownloadStatus, onDone: () -> Unit = {}) =
+        ioExecutor.execute {
+            if (id > 0L) downloadDao.updateStatus(id, status.name)
+            onDone()
+        }
+
+    fun deleteDownloadAsync(id: Long, onDone: () -> Unit = {}) =
+        ioExecutor.execute {
+            if (id > 0L) downloadDao.deleteById(id)
+            onDone()
+        }
+
+    // ---------- NON-SENSITIVE DATA EXPORT / IMPORT ----------
+    fun exportNonSensitiveBackupJson(): String {
+        ensureMigratedSync()
+        val payload = NonSensitiveBackupPayload(
+            bookmarks = bookmarkDao.getAll().map { BookmarkItem(it.title, it.url, it.createdAt) },
+            notes = noteDao.getAll().map { MemoryNoteItem(it.id, it.text, it.url, it.createdAt) },
+            downloads = downloadDao.getAll().map { it.toRecord() }
+        )
+        return LegacyJsonMigrator.encodeBackupJson(payload)
+    }
+
+    fun exportNonSensitiveBackupJsonAsync(onResult: (String) -> Unit) =
+        ioExecutor.execute { onResult(exportNonSensitiveBackupJson()) }
+
+    fun importNonSensitiveBackupJson(rawJson: String): Int {
+        ensureMigratedSync()
+        val payload = LegacyJsonMigrator.decodeBackupJson(rawJson)
+        val bEntities = payload.bookmarks.map { BookmarkEntity(it.url, it.title, it.createdAt) }
+        val nEntities = payload.notes.map { MemoryNoteEntity(it.id, it.text, it.url, it.createdAt) }
+        val dEntities = payload.downloads.map { DownloadEntity(fileName = it.fileName, url = it.url, mimeType = it.mimeType, createdAt = it.createdAt) }
+        if (bEntities.isNotEmpty()) bookmarkDao.upsertAll(bEntities)
+        if (nEntities.isNotEmpty()) noteDao.upsertAll(nEntities)
+        if (dEntities.isNotEmpty()) {
+            downloadDao.insertAll(dEntities)
+            downloadDao.trimToLimit(MAX_DOWNLOADS)
+        }
+        return bEntities.size + nEntities.size + dEntities.size
+    }
+
+    fun importNonSensitiveBackupJsonAsync(rawJson: String, onResult: (Int) -> Unit) =
+        ioExecutor.execute { onResult(importNonSensitiveBackupJson(rawJson)) }
+
+    // ---------- UNIFIED LIBRARY SNAPSHOT (Off-UI-Thread) ----------
+    fun loadUnifiedLibrarySnapshotAsync(
+        onResult: (List<BookmarkItem>, List<HistoryItem>, List<MemoryNoteItem>) -> Unit
+    ) = ioExecutor.execute {
+        ensureMigratedSync()
+        val bookmarks = bookmarkDao.getAll().map { BookmarkItem(it.title, it.url, it.createdAt) }
+        val history = historyDao.getAll().map { HistoryItem(it.title, it.url, it.visitedAt) }
+        val notes = noteDao.getAll().map { MemoryNoteItem(it.id, it.text, it.url, it.createdAt) }
+        onResult(bookmarks, history, notes)
+    }
+
 }

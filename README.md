@@ -1,4 +1,4 @@
-# مِحْوَر — Mihwar Browser (v9.1 — Complete Audit Resolution)
+# مِحْوَر — Mihwar Browser (v9.8 — Library & Tabs)
 
 متصفح أندرويد مستقل ومجاني بالكامل (0 ريال)، مبني بواجهة One UI 7 أصلية (Kotlin + XML) بعد تنفيذ **جميع بنود تقرير التدقيق (F01–F35)** بالكامل على مرحلتين.
 

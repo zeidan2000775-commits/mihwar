@@ -39,4 +39,8 @@
     <string name="cd_security">حالة الأمان وإعدادات الموقع</string>
     <string name="cd_secret">الوضع السري</string>
     <string name="cd_bookmarks">الإشارات المرجعية</string>
+    <string name="menu_library">مكتبة مِحْوَر</string>
+    <string name="tabs_search_hint">ابحث في التبويبات المفتوحة...</string>
+    <string name="tabs_restore_recent">استعادة</string>
+    <string name="tabs_empty_filter">لا توجد تبويبات مطابقة للفلتر الحالي</string>
 </resources>

@@ -1,8 +1,8 @@
 package com.mihwar.browser
 
 /**
- * F20: Clean MutationObserver-based video assistant with ZERO 3.5s global polling
- * and ZERO unconditional document.hidden/visibilityState spoofing.
+ * Clean MutationObserver-based video assistant.
+ * Security: passes window.location.origin on every MihwarBridge call for strict native origin verification.
  */
 object VideoAssistantJs {
     val injectScript = """
@@ -35,7 +35,7 @@ object VideoAssistantJs {
               if(src && src.startsWith('http') && list.indexOf(src) === -1) list.push(src);
             });
             if(list.length && window.MihwarBridge){
-              window.MihwarBridge.onMediaFound(JSON.stringify(list));
+              window.MihwarBridge.onMediaFound(window.location.origin || '', JSON.stringify(list));
             }
           }
           scanMedia();
@@ -70,7 +70,6 @@ object VideoAssistantJs {
         });
     """.trimIndent()
 
-    // F19: Removed 3,200-char silent cap (extracts up to 40,000 chars for full chunked TTS reading)
     val extractPageTextJs = """
         (function(){
           var main = document.querySelector('article, main, [role="main"]') || document.body;
@@ -80,7 +79,6 @@ object VideoAssistantJs {
         })();
     """.trimIndent()
 
-    // F18: Fetch blob: URL inside page context and hand Base64 data to native MihwarBridge
     fun fetchBlobToBridgeJs(blobUrl: String, fileName: String, mimeType: String): String {
         val safeUrl = blobUrl.replace("'", "\\'")
         val safeName = fileName.replace("'", "\\'")
@@ -91,7 +89,7 @@ object VideoAssistantJs {
                 var reader = new FileReader();
                 reader.onloadend = function(){
                   if(window.MihwarBridge && reader.result){
-                    window.MihwarBridge.onBlobDownloaded(String(reader.result), '$safeMime', '$safeName');
+                    window.MihwarBridge.onBlobDownloaded(window.location.origin || '', String(reader.result), '$safeMime', '$safeName');
                   }
                 };
                 reader.readAsDataURL(b);

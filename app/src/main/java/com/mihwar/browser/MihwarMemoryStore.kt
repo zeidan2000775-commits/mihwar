@@ -3,39 +3,62 @@ package com.mihwar.browser
 import android.content.Context
 import android.content.SharedPreferences
 
-class MihwarMemoryStore(context: Context) {
+/**
+ * Lightweight key-value storage contract for simple non-sensitive preferences
+ * and legacy migration reads/cleanup.
+ */
+interface KeyValueStore {
+    fun save(key: String, value: String)
+    fun load(key: String, defaultVal: String = ""): String
+    fun saveInt(key: String, value: Int)
+    fun loadInt(key: String, defaultVal: Int = 0): Int
+    fun saveBool(key: String, value: Boolean)
+    fun loadBool(key: String, defaultVal: Boolean = false): Boolean
+    fun saveStringSet(key: String, values: Set<String>)
+    fun loadStringSet(key: String): Set<String>
+    fun remove(key: String)
+    fun contains(key: String): Boolean
+}
+
+class MihwarMemoryStore(context: Context) : KeyValueStore {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("mihwar_persistent_memory_v8", Context.MODE_PRIVATE)
 
-    fun save(key: String, value: String) {
+    override fun save(key: String, value: String) {
         prefs.edit().putString(key, value).apply()
     }
 
-    fun load(key: String, defaultVal: String = ""): String {
+    override fun load(key: String, defaultVal: String): String {
         return prefs.getString(key, defaultVal) ?: defaultVal
     }
 
-    fun saveInt(key: String, value: Int) {
+    override fun saveInt(key: String, value: Int) {
         prefs.edit().putInt(key, value).apply()
     }
 
-    fun loadInt(key: String, defaultVal: Int = 0): Int {
+    override fun loadInt(key: String, defaultVal: Int): Int {
         return prefs.getInt(key, defaultVal)
     }
 
-    fun saveBool(key: String, value: Boolean) {
+    override fun saveBool(key: String, value: Boolean) {
         prefs.edit().putBoolean(key, value).apply()
     }
 
-    fun loadBool(key: String, defaultVal: Boolean = false): Boolean {
+    override fun loadBool(key: String, defaultVal: Boolean): Boolean {
         return prefs.getBoolean(key, defaultVal)
     }
 
-    fun saveStringSet(key: String, values: Set<String>) {
+    override fun saveStringSet(key: String, values: Set<String>) {
         prefs.edit().putStringSet(key, HashSet(values)).apply()
     }
 
-    fun loadStringSet(key: String): Set<String> {
+    override fun loadStringSet(key: String): Set<String> {
         return prefs.getStringSet(key, emptySet())?.toSet() ?: emptySet()
     }
+
+    override fun remove(key: String) {
+        prefs.edit().remove(key).apply()
+    }
+
+    override fun contains(key: String): Boolean = prefs.contains(key)
 }

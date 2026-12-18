@@ -16,11 +16,14 @@ enum class PermissionDecision {
 data class SiteDisplayPrefs(
     val desktopMode: Boolean? = null,
     val darkWeb: Boolean? = null,
-    val textZoom: Int? = null
+    val textZoom: Int? = null,
+    val allowMixedContent: Boolean = false,
+    val allowThirdPartyCookies: Boolean = false
 )
 
 /**
- * F02, F09 & F21: Per-origin permission + display preferences manager persisted in MihwarMemoryStore.
+ * Per-origin permissions, display preferences, mixed-content exception,
+ * and third-party cookie exception persisted locally in MihwarMemoryStore.
  */
 class SitePermissionsManager(private val store: MihwarMemoryStore) {
 
@@ -64,7 +67,9 @@ class SitePermissionsManager(private val store: MihwarMemoryStore) {
                     displayPrefs[host] = SiteDisplayPrefs(
                         desktopMode = if (obj.has("d")) obj.optBoolean("d") else null,
                         darkWeb = if (obj.has("dk")) obj.optBoolean("dk") else null,
-                        textZoom = if (obj.has("z")) obj.optInt("z") else null
+                        textZoom = if (obj.has("z")) obj.optInt("z") else null,
+                        allowMixedContent = obj.optBoolean("mc", false),
+                        allowThirdPartyCookies = obj.optBoolean("tpc", false)
                     )
                 }
             } catch (_: Exception) {}
@@ -89,6 +94,8 @@ class SitePermissionsManager(private val store: MihwarMemoryStore) {
             pref.desktopMode?.let { obj.put("d", it) }
             pref.darkWeb?.let { obj.put("dk", it) }
             pref.textZoom?.let { obj.put("z", it) }
+            if (pref.allowMixedContent) obj.put("mc", true)
+            if (pref.allowThirdPartyCookies) obj.put("tpc", true)
             if (obj.length() > 0) root.put(host, obj)
         }
         store.save("site_display_prefs_v9", root.toString())
@@ -114,24 +121,35 @@ class SitePermissionsManager(private val store: MihwarMemoryStore) {
     fun setDesktopMode(host: String, enabled: Boolean?) {
         val norm = host.lowercase().trim()
         if (norm.isEmpty()) return
-        val cur = getDisplayPrefs(norm)
-        displayPrefs[norm] = cur.copy(desktopMode = enabled)
+        displayPrefs[norm] = getDisplayPrefs(norm).copy(desktopMode = enabled)
         saveDisplayPrefs()
     }
 
     fun setDarkWeb(host: String, enabled: Boolean?) {
         val norm = host.lowercase().trim()
         if (norm.isEmpty()) return
-        val cur = getDisplayPrefs(norm)
-        displayPrefs[norm] = cur.copy(darkWeb = enabled)
+        displayPrefs[norm] = getDisplayPrefs(norm).copy(darkWeb = enabled)
         saveDisplayPrefs()
     }
 
     fun setTextZoom(host: String, zoom: Int?) {
         val norm = host.lowercase().trim()
         if (norm.isEmpty()) return
-        val cur = getDisplayPrefs(norm)
-        displayPrefs[norm] = cur.copy(textZoom = zoom)
+        displayPrefs[norm] = getDisplayPrefs(norm).copy(textZoom = zoom)
+        saveDisplayPrefs()
+    }
+
+    fun setAllowMixedContent(host: String, allow: Boolean) {
+        val norm = host.lowercase().trim()
+        if (norm.isEmpty()) return
+        displayPrefs[norm] = getDisplayPrefs(norm).copy(allowMixedContent = allow)
+        saveDisplayPrefs()
+    }
+
+    fun setAllowThirdPartyCookies(host: String, allow: Boolean) {
+        val norm = host.lowercase().trim()
+        if (norm.isEmpty()) return
+        displayPrefs[norm] = getDisplayPrefs(norm).copy(allowThirdPartyCookies = allow)
         saveDisplayPrefs()
     }
 
