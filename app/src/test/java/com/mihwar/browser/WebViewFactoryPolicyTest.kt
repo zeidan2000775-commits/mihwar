@@ -69,6 +69,8 @@ class WebViewFactoryPolicyTest {
     fun intentFallbackUrlExtractionWorksSafely() {
         val intentUrl = "intent://example.com/#Intent;scheme=https;S.browser_fallback_url=https%3A%2F%2Fexample.com%2Fpage;end"
         assertEquals("https://example.com/page", BrowserController.extractIntentFallbackUrl(intentUrl))
+        val queryIntentUrl = "intent://example.com/#Intent;scheme=https;S.browser_fallback_url=https%3A%2F%2Fexample.com%2Fsearch%3Fq%3Done%2Btwo;end"
+        assertEquals("https://example.com/search?q=one+two", BrowserController.extractIntentFallbackUrl(queryIntentUrl))
         assertEquals(null, BrowserController.extractIntentFallbackUrl("intent://no-fallback#Intent;end"))
     }
 }
