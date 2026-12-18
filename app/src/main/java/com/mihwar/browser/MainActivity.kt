@@ -816,10 +816,8 @@ class MainActivity : AppCompatActivity() {
                 .filter { it.length in 25..240 }
                 .distinct()
                 .take(4)
-            val summary = if (sentences.isEmpty()) text.take(420)
-            else sentences.joinToString("
-
-• ", prefix = "• ")
+                      val summary = if (sentences.isEmpty()) text.take(420)
+            else sentences.joinToString("\n\n• ", prefix = "• ")
 
             val dialog = BottomSheetDialog(this)
             val box = LinearLayout(this).apply {
