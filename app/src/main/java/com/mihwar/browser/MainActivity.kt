@@ -206,7 +206,6 @@ class MainActivity : AppCompatActivity() {
         setupLiveControls()
         setupBackNavigation()
 
-        // Smart Pull-to-Refresh: NEVER steals scrolling unless page is at exact top!
         binding.swipeRefresh.setOnChildScrollUpCallback { _, _ ->
             (activeTab?.webView?.scrollY ?: 0) > 0
         }
@@ -414,7 +413,6 @@ class MainActivity : AppCompatActivity() {
             }
         }, "MihwarBridge")
 
-        // Real-User Long-Press Context Menu on Links & Images
         wv.setOnLongClickListener {
             val hit = wv.hitTestResult
             val extra = hit.extra ?: return@setOnLongClickListener false
@@ -756,7 +754,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupLiveControls() {
-        // Expand full URL on focus, show crisp domain when unfocused
         binding.etAddress.setOnFocusChangeListener { _, hasFocus ->
             val currentUrl = activeTab?.url.orEmpty()
             if (hasFocus) {
@@ -776,7 +773,6 @@ class MainActivity : AppCompatActivity() {
             } else false
         }
 
-        // Inline Find-in-Page controls
         binding.etFindQuery.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -959,7 +955,7 @@ class MainActivity : AppCompatActivity() {
         val wv = activeTab?.webView ?: return
         toast("جاري قراءة الصفحة صوتياً...")
         wv.evaluateJavascript(VideoAssistantJs.extractPageTextJs) { raw ->
-            val text = runCatching { JSONObject("{"t":$raw}").getString("t") }.getOrDefault("")
+            val text = runCatching { JSONArray("[$raw]").optString(0, "") }.getOrDefault("")
             if (text.length < 15) {
                 toast("لا يوجد نص كافٍ للقراءة في هذه الصفحة")
             } else {
