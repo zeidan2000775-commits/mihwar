@@ -21,7 +21,8 @@ class ShieldController(
         AdBlockEngine.persistStats(store)
     }
 
-    fun totalBlocked(): Long = AdBlockEngine.blockedAds.get() + AdBlockEngine.blockedTrackers.get()
+    fun totalBlocked(): Long =
+        AdBlockEngine.blockedAds.get().toLong() + AdBlockEngine.blockedTrackers.get().toLong()
 
     fun homeSummaryText(): String {
         val total = totalBlocked()
