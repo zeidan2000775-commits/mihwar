@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 
 class MihwarMemoryStore(context: Context) {
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("mihwar_persistent_memory_v7", Context.MODE_PRIVATE)
+        context.getSharedPreferences("mihwar_persistent_memory_v8", Context.MODE_PRIVATE)
 
     fun save(key: String, value: String) {
         prefs.edit().putString(key, value).apply()
@@ -21,5 +21,21 @@ class MihwarMemoryStore(context: Context) {
 
     fun loadInt(key: String, defaultVal: Int = 0): Int {
         return prefs.getInt(key, defaultVal)
+    }
+
+    fun saveBool(key: String, value: Boolean) {
+        prefs.edit().putBoolean(key, value).apply()
+    }
+
+    fun loadBool(key: String, defaultVal: Boolean = false): Boolean {
+        return prefs.getBoolean(key, defaultVal)
+    }
+
+    fun saveStringSet(key: String, values: Set<String>) {
+        prefs.edit().putStringSet(key, HashSet(values)).apply()
+    }
+
+    fun loadStringSet(key: String): Set<String> {
+        return prefs.getStringSet(key, emptySet())?.toSet() ?: emptySet()
     }
 }
