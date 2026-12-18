@@ -5,7 +5,7 @@
         <item name="android:statusBarColor">@color/mihwar_bg</item>
         <item name="android:navigationBarColor">@color/mihwar_elev</item>
         <item name="colorPrimary">@color/mihwar_accent</item>
-        <item name="colorSurface">@color/mihwar_elev</item>
+        <item name="colorSurface">@color/mihwar_sheet</item>
         <item name="colorOnSurface">@color/mihwar_text</item>
     </style>
 </resources>

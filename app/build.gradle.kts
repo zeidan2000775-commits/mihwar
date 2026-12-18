@@ -11,8 +11,8 @@ android {
         applicationId = "com.mihwar.browser"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "6.0-Flagship"
+        versionCode = 8
+        versionName = "7.0-OneUI"
     }
 
     buildTypes {
@@ -45,4 +45,5 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("androidx.webkit:webkit:1.11.0")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
 }

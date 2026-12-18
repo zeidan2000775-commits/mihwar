@@ -13,22 +13,32 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Message
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Rational
 import android.view.KeyEvent
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.*
 import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,8 +51,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.mihwar.browser.databinding.ActivityMainBinding
 import org.json.JSONArray
 import org.json.JSONObject
@@ -52,7 +65,8 @@ data class BrowserTab(
     val webView: WebView,
     var title: String = "تبويب جديد",
     var url: String = "",
-    val isSecret: Boolean = false
+    val isSecret: Boolean = false,
+    var thumbnail: Bitmap? = null
 )
 
 class MainActivity : AppCompatActivity() {
@@ -63,6 +77,7 @@ class MainActivity : AppCompatActivity() {
 
     private val tabs = ArrayList<BrowserTab>()
     private var activeTabIndex = -1
+    private lateinit var tabAdapter: TabGridAdapter
 
     private var desktopMode = false
     private var forceDarkWeb = true
@@ -80,7 +95,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
 
-    private val channelId = "mihwar_alerts_v6"
+    private val channelId = "mihwar_alerts_v7"
 
     private val mobileChromeUA =
         "Mozilla/5.0 (Linux; Android 15; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
@@ -202,6 +217,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        setupTabGrid()
         setupHomeWebView()
         setupLiveControls()
         setupBackNavigation()
@@ -217,6 +233,69 @@ class MainActivity : AppCompatActivity() {
         if (!incomingUrl.isNullOrBlank()) {
             openLiveUrl(incomingUrl, newTab = true, secret = false)
         }
+    }
+
+    private fun setupTabGrid() {
+        tabAdapter = TabGridAdapter(
+            onSelect = { idx ->
+                binding.tabSwitcherOverlay.visibility = View.GONE
+                switchToTab(idx)
+            },
+            onClose = { idx ->
+                closeTab(idx)
+                tabAdapter.notifyDataSetChanged()
+                updateTabHeaderTitle()
+                if (tabs.isEmpty()) binding.tabSwitcherOverlay.visibility = View.GONE
+            }
+        )
+        binding.rvTabsGrid.layoutManager = GridLayoutManager(this, 2)
+        binding.rvTabsGrid.adapter = tabAdapter
+
+        binding.btnCloseTabOverlay.setOnClickListener {
+            binding.tabSwitcherOverlay.visibility = View.GONE
+        }
+        binding.btnCloseAllTabs.setOnClickListener {
+            while (tabs.isNotEmpty()) closeTab(0)
+            binding.tabSwitcherOverlay.visibility = View.GONE
+        }
+        binding.btnNewTabFromGrid.setOnClickListener {
+            binding.tabSwitcherOverlay.visibility = View.GONE
+            showFlagshipHome()
+        }
+        binding.btnSecretTabFromGrid.setOnClickListener {
+            binding.tabSwitcherOverlay.visibility = View.GONE
+            openLiveUrl("https://www.google.com", newTab = true, secret = true)
+        }
+    }
+
+    private fun captureCurrentTabThumb() {
+        val tab = activeTab ?: return
+        val wv = tab.webView
+        if (wv.width <= 0 || wv.height <= 0) return
+        runCatching {
+            val scale = 0.35f
+            val bmp = Bitmap.createBitmap(
+                (wv.width * scale).toInt().coerceAtLeast(1),
+                (wv.height * scale).toInt().coerceAtLeast(1),
+                Bitmap.Config.RGB_565
+            )
+            val c = Canvas(bmp)
+            c.scale(scale, scale)
+            wv.draw(c)
+            tab.thumbnail?.recycle()
+            tab.thumbnail = bmp
+        }
+    }
+
+    private fun openVisualTabSwitcher() {
+        captureCurrentTabThumb()
+        updateTabHeaderTitle()
+        tabAdapter.notifyDataSetChanged()
+        binding.tabSwitcherOverlay.visibility = View.VISIBLE
+    }
+
+    private fun updateTabHeaderTitle() {
+        binding.tvTabsHeaderTitle.text = "علامات التبويب (${tabs.size})"
     }
 
     private fun hasPerm(permission: String): Boolean =
@@ -296,7 +375,7 @@ class MainActivity : AppCompatActivity() {
 
             @JavascriptInterface
             fun openTabSwitcher() {
-                runOnUiThread { showTabSwitcherDialog() }
+                runOnUiThread { openVisualTabSwitcher() }
             }
 
             @JavascriptInterface
@@ -383,7 +462,7 @@ class MainActivity : AppCompatActivity() {
             cacheMode = if (secret) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
             userAgentString = if (desktopMode) desktopChromeUA else mobileChromeUA
             mediaPlaybackRequiresUserGesture = false
-            javaScriptCanOpenWindowsAutomatically = true
+            javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(true)
             setGeolocationEnabled(true)
             allowFileAccess = true
@@ -437,8 +516,9 @@ class MainActivity : AppCompatActivity() {
                 val full = uri.toString()
 
                 if (scheme == "http" || scheme == "https") {
-                    if (AdBlockEngine.shouldBlock(full, activeTab?.url.orEmpty())) {
+                    if (AdBlockEngine.isSuspiciousRedirect(full, activeTab?.url.orEmpty())) {
                         throttledBadgeUpdate()
+                        runOnUiThread { toast("تم حجب تحويل إعلاني تلقائياً") }
                         return true
                     }
                     return false
@@ -472,10 +552,10 @@ class MainActivity : AppCompatActivity() {
                     val desc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) error?.description?.toString().orEmpty() else ""
                     val offlineHtml = """
                         <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-                        <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070B12;color:#F2ECE1;font-family:system-ui,sans-serif;padding:24px;text-align:center}
-                        .box{max-width:340px;background:#121B2B;border:1px solid rgba(212,184,149,.25);border-radius:20px;padding:24px}
-                        h2{margin:0 0 10px;font-size:18px;color:#D4B895}p{margin:0 0 18px;font-size:13px;color:#98A3B6;line-height:1.6}
-                        button{background:#D4B895;color:#090E18;border:none;border-radius:12px;padding:11px 20px;font-size:13px;font-weight:700;cursor:pointer;width:100%}</style></head>
+                        <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070B12;color:#F3EFE6;font-family:system-ui,sans-serif;padding:24px;text-align:center}
+                        .box{max-width:340px;background:#151E30;border:1px solid rgba(212,184,149,.25);border-radius:22px;padding:24px}
+                        h2{margin:0 0 10px;font-size:18px;color:#D4B895}p{margin:0 0 18px;font-size:13px;color:#93A0B4;line-height:1.6}
+                        button{background:#D4B895;color:#080D18;border:none;border-radius:12px;padding:11px 20px;font-size:13px;font-weight:700;cursor:pointer;width:100%}</style></head>
                         <body><div class="box"><h2>تعذر تحميل الصفحة</h2><p>تأكد من اتصالك بالإنترنت أو صحة الرابط.<br><small>$desc</small></p>
                         <button onclick="location.href='$failedUrl'">إعادة المحاولة</button></div></body></html>
                     """.trimIndent()
@@ -588,6 +668,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            // Smart Popunder Shield: blocks ad popups on streaming sites while allowing real links!
             override fun onCreateWindow(
                 view: WebView?,
                 isDialog: Boolean,
@@ -595,27 +676,23 @@ class MainActivity : AppCompatActivity() {
                 resultMsg: Message?
             ): Boolean {
                 val href = view?.hitTestResult?.extra
-                if (!href.isNullOrBlank() && (href.startsWith("http://") || href.startsWith("https://"))) {
-                    if (!AdBlockEngine.shouldBlock(href, activeTab?.url.orEmpty())) {
-                        openLiveUrl(href, newTab = true, secret = activeTab?.isSecret ?: false)
+                if (href.isNullOrBlank()) {
+                    // Almost all streaming video-player overlays spawn blank-href popunders!
+                    if (AdBlockEngine.enabled && AdBlockEngine.strictPopupShield) {
+                        AdBlockEngine.blockedAds.incrementAndGet()
+                        throttledBadgeUpdate()
+                        return false
                     }
+                } else if (href.startsWith("http://") || href.startsWith("https://")) {
+                    if (AdBlockEngine.isSuspiciousRedirect(href, activeTab?.url.orEmpty())) {
+                        throttledBadgeUpdate()
+                        runOnUiThread { toast("تم حجب نافذة إعلانية منبثقة") }
+                        return false
+                    }
+                    openLiveUrl(href, newTab = true, secret = activeTab?.isSecret ?: false)
                     return false
                 }
-                val tempWebView = WebView(this@MainActivity)
-                tempWebView.webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
-                        val u = req?.url?.toString()
-                        if (!u.isNullOrBlank() && !AdBlockEngine.shouldBlock(u, activeTab?.url.orEmpty())) {
-                            openLiveUrl(u, newTab = true, secret = activeTab?.isSecret ?: false)
-                        }
-                        tempWebView.destroy()
-                        return true
-                    }
-                }
-                val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-                transport.webView = tempWebView
-                resultMsg.sendToTarget()
-                return true
+                return false
             }
 
             override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
@@ -653,27 +730,138 @@ class MainActivity : AppCompatActivity() {
         if (isImage) options.add("تحميل الصورة")
         options.add("مشاركة الرابط")
 
-        AlertDialog.Builder(this)
-            .setTitle(url.take(52))
-            .setItems(options.toTypedArray()) { _, which ->
-                when (options[which]) {
-                    "فتح في تبويب جديد" -> openLiveUrl(url, newTab = true, secret = false)
-                    "فتح في الوضع السري" -> openLiveUrl(url, newTab = true, secret = true)
-                    "نسخ الرابط" -> {
-                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("URL", url))
-                        toast("تم نسخ الرابط")
-                    }
-                    "تحميل الصورة" -> startNativeDownload(url, mobileChromeUA, null, "image/*", "")
-                    "مشاركة الرابط" -> {
-                        val share = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, url)
-                        }
-                        startActivity(Intent.createChooser(share, "مشاركة عبر"))
-                    }
+        showDarkSheet(url.take(46), options) { chosen ->
+            when (chosen) {
+                "فتح في تبويب جديد" -> openLiveUrl(url, newTab = true, secret = false)
+                "فتح في الوضع السري" -> openLiveUrl(url, newTab = true, secret = true)
+                "نسخ الرابط" -> copyTextToClipboard(url, "تم نسخ الرابط")
+                "تحميل الصورة" -> startNativeDownload(url, mobileChromeUA, null, "image/*", "")
+                "مشاركة الرابط" -> shareText(url)
+            }
+        }
+    }
+
+    // Sleek One UI 7 Dark Bottom Sheet Helper (replaces ugly grey AlertDialogs!)
+    private fun showDarkSheet(title: String, items: List<String>, onPick: (String) -> Unit) {
+        val dialog = BottomSheetDialog(this)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet_dark)
+            setPadding(42, 36, 42, 48)
+        }
+        val titleTv = TextView(this).apply {
+            text = title
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mihwar_accent))
+            textSize = 15f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(0, 0, 0, 26)
+        }
+        container.addView(titleTv)
+
+        items.forEach { label ->
+            val row = TextView(this).apply {
+                text = label
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mihwar_text))
+                textSize = 14.5f
+                setPadding(16, 28, 16, 28)
+                setOnClickListener {
+                    dialog.dismiss()
+                    onPick(label)
                 }
-            }.show()
+            }
+            container.addView(row)
+        }
+
+        dialog.setContentView(container)
+        dialog.show()
+    }
+
+    private fun showBrowsingAssistSheet() {
+        val tab = activeTab ?: return
+        val options = listOf(
+            "تلخيص الصفحة (ذكاء محلي مجاني)",
+            "ترجمة الصفحة كاملة للعربية",
+            if (voiceEngine.isSpeakingNow) "إيقاف القراءة الصوتية" else "قراءة الصفحة بصوت عالٍ",
+            "حفظ الصفحة في ذاكرة مِحْوَر"
+        )
+        showDarkSheet("استكشف معاً — مساعد التصفح", options) { pick ->
+            when {
+                pick.startsWith("تلخيص") -> runLocalPageSummary()
+                pick.startsWith("ترجمة") -> openLiveUrl("https://translate.google.com/translate?sl=auto&tl=ar&u=${Uri.encode(tab.url)}", newTab = false, secret = tab.isSecret)
+                pick.contains("القراءة") || pick.contains("قراءة") -> toggleSpeakCurrentPage()
+                pick.startsWith("حفظ") -> {
+                    val safeTitle = JSONObject.quote(tab.title)
+                    val safeUrl = JSONObject.quote(tab.url)
+                    binding.homeWebView.evaluateJavascript(
+                        "window.__saveQuickMemoryItem && window.__saveQuickMemoryItem($safeTitle, $safeUrl)",
+                        null
+                    )
+                    toast("تم حفظ الصفحة في ذاكرة مِحْوَر")
+                }
+            }
+        }
+    }
+
+    private fun runLocalPageSummary() {
+        val wv = activeTab?.webView ?: return
+        toast("جاري تلخيص النص...")
+        wv.evaluateJavascript(VideoAssistantJs.extractPageTextJs) { raw ->
+            val text = runCatching { JSONArray("[$raw]").optString(0, "") }.getOrDefault("")
+            if (text.length < 40) {
+                toast("لا يوجد محتوى نصي كافٍ للتلخيص في هذه الصفحة")
+                return@evaluateJavascript
+            }
+            val sentences = text.split(Regex("[.!؟\n]+"))
+                .map { it.trim() }
+                .filter { it.length in 25..240 }
+                .distinct()
+                .take(4)
+            val summary = if (sentences.isEmpty()) text.take(420)
+            else sentences.joinToString("
+
+• ", prefix = "• ")
+
+            val dialog = BottomSheetDialog(this)
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_sheet_dark)
+                setPadding(44, 38, 44, 48)
+            }
+            box.addView(TextView(this).apply {
+                text = "ملخص الصفحة"
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mihwar_accent))
+                textSize = 16f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, 0, 0, 20)
+            })
+            box.addView(TextView(this).apply {
+                text = summary
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mihwar_text))
+                textSize = 14f
+                setLineSpacing(10f, 1.15f)
+                setPadding(0, 0, 0, 28)
+            })
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            actions.addView(TextView(this).apply {
+                text = "قراءة الملخص صوتياً"
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mihwar_accent))
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, 14, 32, 14)
+                setOnClickListener { voiceEngine.speak(summary, ttsRate) }
+            })
+            actions.addView(TextView(this).apply {
+                text = "نسخ الملخص"
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mihwar_ok))
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, 14, 24, 14)
+                setOnClickListener { copyTextToClipboard(summary, "تم نسخ الملخص") }
+            })
+            box.addView(actions)
+            dialog.setContentView(box)
+            dialog.show()
+        }
     }
 
     private fun switchToTab(index: Int) {
@@ -693,6 +881,7 @@ class MainActivity : AppCompatActivity() {
         if (index !in tabs.indices) return
         val removed = tabs.removeAt(index)
         binding.webViewHost.removeView(removed.webView)
+        removed.thumbnail?.recycle()
         removed.webView.stopLoading()
         removed.webView.destroy()
 
@@ -704,33 +893,6 @@ class MainActivity : AppCompatActivity() {
             switchToTab(nextIdx)
         }
         updateTabCounters()
-    }
-
-    private fun showTabSwitcherDialog() {
-        val items = ArrayList<String>()
-        tabs.forEachIndexed { idx, t ->
-            val prefix = if (t.isSecret) "[سري] " else ""
-            val activeMark = if (idx == activeTabIndex && binding.liveWebContainer.visibility == View.VISIBLE) "• " else ""
-            items.add("$activeMark$prefix${t.title.take(34)}")
-        }
-        items.add("+ تبويب جديد (الرئيسية)")
-        items.add("+ تبويب سري جديد (Google)")
-        if (tabs.isNotEmpty()) items.add("إغلاق التبويب الحالي")
-        if (tabs.size > 1) items.add("إغلاق جميع التبويبات")
-
-        AlertDialog.Builder(this)
-            .setTitle("التبويبات المفتوحة (${tabs.size})")
-            .setItems(items.toTypedArray()) { _, which ->
-                when {
-                    which < tabs.size -> switchToTab(which)
-                    items[which] == "+ تبويب جديد (الرئيسية)" -> showFlagshipHome()
-                    items[which] == "+ تبويب سري جديد (Google)" -> openLiveUrl("https://www.google.com", newTab = true, secret = true)
-                    items[which] == "إغلاق التبويب الحالي" -> if (activeTabIndex in tabs.indices) closeTab(activeTabIndex)
-                    items[which] == "إغلاق جميع التبويبات" -> {
-                        while (tabs.isNotEmpty()) closeTab(0)
-                    }
-                }
-            }.show()
     }
 
     private fun updateTabCounters() {
@@ -794,19 +956,13 @@ class MainActivity : AppCompatActivity() {
             if (wv != null && wv.canGoBack()) wv.goBack() else showFlagshipHome()
         }
         binding.btnHome.setOnClickListener { showFlagshipHome() }
-        binding.btnTabsLive.setOnClickListener { showTabSwitcherDialog() }
+        binding.btnBrowsingAssist.setOnClickListener { showBrowsingAssistSheet() }
+        binding.btnTabsLive.setOnClickListener { openVisualTabSwitcher() }
         binding.btnVoiceSearchLive.setOnClickListener { launchVoiceSearch() }
         binding.btnSpeakPage.setOnClickListener { toggleSpeakCurrentPage() }
-        binding.btnCopyUrl.setOnClickListener {
-            val url = activeTab?.url.orEmpty()
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("URL", url))
-            toast("تم نسخ الرابط")
-        }
         binding.btnShield.setOnClickListener { showPrivacyDialog() }
         binding.btnVideoAssist.setOnClickListener { showVideoAssistantMenu() }
-        binding.btnMediaSniffer.setOnClickListener { showMediaSnifferDialog() }
-        binding.btnMenu.setOnClickListener { showQuickMenuDialog() }
+        binding.btnMenu.setOnClickListener { showQuickMenuSheet() }
     }
 
     private fun setupBackNavigation() {
@@ -814,6 +970,10 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 if (binding.fullscreenContainer.visibility == View.VISIBLE) {
                     customViewCallback?.onCustomViewHidden()
+                    return
+                }
+                if (binding.tabSwitcherOverlay.visibility == View.VISIBLE) {
+                    binding.tabSwitcherOverlay.visibility = View.GONE
                     return
                 }
                 if (binding.findBar.visibility == View.VISIBLE) {
@@ -875,6 +1035,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showFlagshipHome() {
+        captureCurrentTabThumb()
         hideKeyboard()
         binding.findBar.visibility = View.GONE
         binding.liveWebContainer.visibility = View.GONE
@@ -903,13 +1064,34 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun copyTextToClipboard(text: String, msg: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Mihwar", text))
+        toast(msg)
+    }
+
+    private fun shareText(text: String) {
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(share, "مشاركة عبر"))
+    }
+
+    private fun printCurrentPage() {
+        val tab = activeTab ?: return
+        val pm = getSystemService(Context.PRINT_SERVICE) as PrintManager
+        val adapter = tab.webView.createPrintDocumentAdapter(tab.title.take(30))
+        pm.print("Mihwar - ${tab.title}", adapter, PrintAttributes.Builder().build())
+    }
+
     private fun showPermissionsManagerDialog() {
         val notifOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) hasPerm(Manifest.permission.POST_NOTIFICATIONS) else true
         val micOk = hasPerm(Manifest.permission.RECORD_AUDIO)
         val camOk = hasPerm(Manifest.permission.CAMERA)
         val locOk = hasPerm(Manifest.permission.ACCESS_FINE_LOCATION)
 
-        val items = arrayOf(
+        val items = listOf(
             "الإشعارات: ${if (notifOk) "مفعلة" else "اضغط للتفعيل"}",
             "الميكروفون (البحث الصوتي): ${if (micOk) "مفعل" else "اضغط للتفعيل"}",
             "الكاميرا (للمواقع): ${if (camOk) "مفعلة" else "اضغط للتفعيل"}",
@@ -917,20 +1099,18 @@ class MainActivity : AppCompatActivity() {
             "اختبار إشعار فوري الآن",
             "فتح إعدادات صلاحيات التطبيق في النظام"
         )
-        AlertDialog.Builder(this)
-            .setTitle("الصلاحيات والإشعارات")
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        runtimePermissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
-                    } else toast("الإشعارات مفعلة تلقائياً على هذا الإصدار")
-                    1 -> runtimePermissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
-                    2 -> runtimePermissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
-                    3 -> runtimePermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                    4 -> sendMihwarNotification("إشعار تجريبي من مِحْوَر", "نظام الإشعارات والصلاحيات يعمل بأعلى كفاءة.")
-                    5 -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-                }
-            }.show()
+        showDarkSheet("الصلاحيات والإشعارات", items) { pick ->
+            when {
+                pick.startsWith("الإشعارات") -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    runtimePermissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+                } else toast("الإشعارات مفعلة تلقائياً")
+                pick.startsWith("الميكروفون") -> runtimePermissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+                pick.startsWith("الكاميرا") -> runtimePermissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                pick.startsWith("الموقع") -> runtimePermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                pick.startsWith("اختبار") -> sendMihwarNotification("إشعار تجريبي من مِحْوَر", "نظام الإشعارات والصلاحيات يعمل بأعلى كفاءة.")
+                pick.startsWith("فتح إعدادات") -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            }
+        }
     }
 
     private fun launchVoiceSearch() {
@@ -986,29 +1166,30 @@ class MainActivity : AppCompatActivity() {
         val currentUrl = activeTab?.url.orEmpty()
         val host = runCatching { Uri.parse(currentUrl).host }.getOrNull().orEmpty()
         val isWhitelisted = AdBlockEngine.whitelist.contains(host)
-        val items = arrayOf(
+        val items = listOf(
             if (AdBlockEngine.enabled) "إيقاف مانع الإعلانات مؤقتاً" else "تفعيل مانع الإعلانات",
+            if (AdBlockEngine.strictPopupShield) "حظر النوافذ المنبثقة والتحويلات: مفعل" else "حظر النوافذ المنبثقة والتحويلات: متوقف",
             if (isWhitelisted) "إزالة $host من الاستثناءات" else "استثناء $host من الحجب"
         )
-        AlertDialog.Builder(this)
-            .setTitle("درع مِحْوَر (${AdBlockEngine.blockedAds.get()} إعلان • ${AdBlockEngine.blockedTrackers.get()} متتبع)")
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> AdBlockEngine.enabled = !AdBlockEngine.enabled
-                    1 -> if (host.isNotEmpty()) {
-                        if (isWhitelisted) AdBlockEngine.whitelist.remove(host)
-                        else AdBlockEngine.whitelist.add(host)
-                    }
+        showDarkSheet("درع مِحْوَر (${AdBlockEngine.blockedAds.get()} إعلان • ${AdBlockEngine.blockedTrackers.get()} متتبع)", items) { pick ->
+            when {
+                pick.contains("مانع الإعلانات") -> AdBlockEngine.enabled = !AdBlockEngine.enabled
+                pick.contains("النوافذ المنبثقة") -> AdBlockEngine.strictPopupShield = !AdBlockEngine.strictPopupShield
+                else -> if (host.isNotEmpty()) {
+                    if (isWhitelisted) AdBlockEngine.whitelist.remove(host)
+                    else AdBlockEngine.whitelist.add(host)
                 }
-                activeTab?.webView?.reload()
-            }.show()
+            }
+            activeTab?.webView?.reload()
+        }
     }
 
     private fun showVideoAssistantMenu() {
         val wv = activeTab?.webView ?: return
-        val items = arrayOf(
+        val items = listOf(
             "تشغيل صورة داخل صورة (PiP)",
             if (backgroundPlay) "تشغيل الصوت بالخلفية: مفعل" else "تشغيل الصوت بالخلفية: متوقف",
+            "تحميل الوسائط المكتشفة (${sniffedMedia.size}) / إرسال لـ Seal",
             "تقديم الفيديو +10 ثوانٍ",
             "ترجيع الفيديو -10 ثوانٍ",
             "سرعة الفيديو 1.25x",
@@ -1017,24 +1198,23 @@ class MainActivity : AppCompatActivity() {
             "سرعة طبيعية 1.0x",
             "تبديل ملء الشاشة (Fit / Fill)"
         )
-        AlertDialog.Builder(this)
-            .setTitle("مساعد الفيديو الاحترافي")
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> enterPipNow()
-                    1 -> {
-                        backgroundPlay = !backgroundPlay
-                        toast(if (backgroundPlay) "تم تفعيل التشغيل بالخلفية" else "تم إيقاف التشغيل بالخلفية")
-                    }
-                    2 -> wv.evaluateJavascript(VideoAssistantJs.seekByJs(10), null)
-                    3 -> wv.evaluateJavascript(VideoAssistantJs.seekByJs(-10), null)
-                    4 -> wv.evaluateJavascript(VideoAssistantJs.setPlaybackRateJs(1.25), null)
-                    5 -> wv.evaluateJavascript(VideoAssistantJs.setPlaybackRateJs(1.5), null)
-                    6 -> wv.evaluateJavascript(VideoAssistantJs.setPlaybackRateJs(2.0), null)
-                    7 -> wv.evaluateJavascript(VideoAssistantJs.setPlaybackRateJs(1.0), null)
-                    8 -> wv.evaluateJavascript(VideoAssistantJs.toggleFitJs, null)
+        showDarkSheet("مساعد الفيديو الاحترافي", items) { pick ->
+            when {
+                pick.contains("PiP") -> enterPipNow()
+                pick.contains("بالخلفية") -> {
+                    backgroundPlay = !backgroundPlay
+                    toast(if (backgroundPlay) "تم تفعيل التشغيل بالخلفية" else "تم إيقاف التشغيل بالخلفية")
                 }
-            }.show()
+                pick.contains("تحميل الوسائط") -> showMediaSnifferDialog()
+                pick.contains("+10") -> wv.evaluateJavascript(VideoAssistantJs.seekByJs(10), null)
+                pick.contains("-10") -> wv.evaluateJavascript(VideoAssistantJs.seekByJs(-10), null)
+                pick.contains("1.25x") -> wv.evaluateJavascript(VideoAssistantJs.setPlaybackRateJs(1.25), null)
+                pick.contains("1.5x") -> wv.evaluateJavascript(VideoAssistantJs.setPlaybackRateJs(1.5), null)
+                pick.contains("2.0x") -> wv.evaluateJavascript(VideoAssistantJs.setPlaybackRateJs(2.0), null)
+                pick.contains("1.0x") -> wv.evaluateJavascript(VideoAssistantJs.setPlaybackRateJs(1.0), null)
+                pick.contains("Fit") -> wv.evaluateJavascript(VideoAssistantJs.toggleFitJs, null)
+            }
+        }
     }
 
     private fun showMediaSnifferDialog() {
@@ -1042,107 +1222,98 @@ class MainActivity : AppCompatActivity() {
         val currentUrl = activeTab?.url.orEmpty()
         val options = ArrayList<String>()
         options.add("مشاركة الرابط لتطبيق Seal (تحميل يوتيوب وتيك توك)")
-        list.forEachIndexed { idx, u -> options.add("تحميل مباشر #${idx + 1}: ${u.take(48)}...") }
-        AlertDialog.Builder(this)
-            .setTitle("تحميل الوسائط (${list.size} ملف مكتشف)")
-            .setItems(options.toTypedArray()) { _, which ->
-                if (which == 0) {
-                    val share = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, currentUrl)
-                    }
-                    startActivity(Intent.createChooser(share, "اختر تطبيق Seal أو مدير التنزيل"))
-                } else {
-                    startNativeDownload(list[which - 1], mobileChromeUA, null, "video/mp4", "")
-                }
-            }.show()
+        list.forEachIndexed { idx, u -> options.add("تحميل مباشر #${idx + 1}: ${u.take(44)}...") }
+        showDarkSheet("تحميل الوسائط (${list.size} ملف مكتشف)", options) { pick ->
+            if (pick.startsWith("مشاركة")) {
+                shareText(currentUrl)
+            } else {
+                val idx = options.indexOf(pick) - 1
+                if (idx in list.indices) startNativeDownload(list[idx], mobileChromeUA, null, "video/mp4", "")
+            }
+        }
     }
 
-    private fun showQuickMenuDialog() {
+    private fun showQuickMenuSheet() {
         val tab = activeTab ?: return
         val wv = tab.webView
-        val items = arrayOf(
-            "البحث داخل الصفحة",
-            "تقدم للصفحة التالية (Forward)",
+        val items = listOf(
+            "العثور على الصفحة",
+            "نسخ رابط الصفحة",
+            "مشاركة الصفحة",
+            "تقدم للصفحة التالية",
             "تثبيت الموقع في الرئيسية",
             "حفظ الصفحة في ذاكرة مِحْوَر",
-            if (desktopMode) "العودة لعرض الجوال" else "طلب موقع سطح المكتب (Desktop)",
-            if (forceDarkWeb) "الوضع الداكن الإجباري للمواقع: مفعل" else "الوضع الداكن الإجباري للمواقع: متوقف",
-            "ترجمة الصفحة كاملة للعربية",
+            if (desktopMode) "العودة لعرض الجوال" else "موقع سطح المكتب (Desktop)",
+            if (forceDarkWeb) "المواقع الداكنة الإجبارية: مفعل" else "المواقع الداكنة الإجبارية: متوقف",
+            "طباعة / حفظ كـ PDF",
             "الصلاحيات والإشعارات",
             "سرعة المتحدث الصوتي: ${ttsRate}x (تبديل)",
-            "تكبير الخط ($textZoom% -> +15%)",
-            "إعادة حجم الخط 100%",
+            "حجم النص ($textZoom% -> +15%)",
+            "إعادة حجم النص 100%",
             "تحديث الصفحة",
             "مسح الكوكيز والكاش"
         )
-        AlertDialog.Builder(this)
-            .setTitle("القائمة السريعة")
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> {
-                        binding.findBar.visibility = View.VISIBLE
-                        binding.etFindQuery.requestFocus()
-                    }
-                    1 -> if (wv.canGoForward()) wv.goForward() else toast("لا توجد صفحة تالية")
-                    2 -> {
-                        val title = JSONObject.quote(tab.title)
-                        val url = JSONObject.quote(tab.url)
-                        binding.homeWebView.evaluateJavascript(
-                            "window.__pinSiteToHome && window.__pinSiteToHome($title, $url)",
-                            null
-                        )
-                        toast("تم تثبيت الموقع في الرئيسية")
-                    }
-                    3 -> {
-                        val title = JSONObject.quote(tab.title)
-                        val url = JSONObject.quote(tab.url)
-                        binding.homeWebView.evaluateJavascript(
-                            "window.__saveQuickMemoryItem && window.__saveQuickMemoryItem($title, $url)",
-                            null
-                        )
-                        toast("تم حفظ الصفحة في ذاكرة مِحْوَر")
-                    }
-                    4 -> {
-                        desktopMode = !desktopMode
-                        wv.settings.userAgentString = if (desktopMode) desktopChromeUA else mobileChromeUA
-                        wv.reload()
-                    }
-                    5 -> {
-                        forceDarkWeb = !forceDarkWeb
-                        memoryStore.save("force_dark_web", forceDarkWeb.toString())
-                        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-                            tabs.forEach { WebSettingsCompat.setAlgorithmicDarkeningAllowed(it.webView.settings, forceDarkWeb) }
-                        }
-                        wv.reload()
-                    }
-                    6 -> openLiveUrl("https://translate.google.com/translate?sl=auto&tl=ar&u=${Uri.encode(tab.url)}", newTab = false, secret = tab.isSecret)
-                    7 -> showPermissionsManagerDialog()
-                    8 -> {
-                        ttsRate = when {
-                            ttsRate < 1.0f -> 1.0f
-                            ttsRate < 1.25f -> 1.25f
-                            ttsRate < 1.5f -> 1.5f
-                            else -> 0.85f
-                        }
-                        toast("سرعة المتحدث الصوتي: ${ttsRate}x")
-                    }
-                    9 -> {
-                        textZoom = (textZoom + 15).coerceAtMost(175)
-                        wv.settings.textZoom = textZoom
-                    }
-                    10 -> {
-                        textZoom = 100
-                        wv.settings.textZoom = 100
-                    }
-                    11 -> wv.reload()
-                    12 -> {
-                        CookieManager.getInstance().removeAllCookies(null)
-                        wv.clearCache(true)
-                        toast("تم مسح بيانات التصفح")
-                    }
+        showDarkSheet("قائمة مِحْوَر السريعة", items) { pick ->
+            when {
+                pick == "العثور على الصفحة" -> {
+                    binding.findBar.visibility = View.VISIBLE
+                    binding.etFindQuery.requestFocus()
                 }
-            }.show()
+                pick == "نسخ رابط الصفحة" -> copyTextToClipboard(tab.url, "تم نسخ الرابط")
+                pick == "مشاركة الصفحة" -> shareText(tab.url)
+                pick == "تقدم للصفحة التالية" -> if (wv.canGoForward()) wv.goForward() else toast("لا توجد صفحة تالية")
+                pick == "تثبيت الموقع في الرئيسية" -> {
+                    val title = JSONObject.quote(tab.title)
+                    val url = JSONObject.quote(tab.url)
+                    binding.homeWebView.evaluateJavascript("window.__pinSiteToHome && window.__pinSiteToHome($title, $url)", null)
+                    toast("تم تثبيت الموقع في الرئيسية")
+                }
+                pick == "حفظ الصفحة في ذاكرة مِحْوَر" -> {
+                    val title = JSONObject.quote(tab.title)
+                    val url = JSONObject.quote(tab.url)
+                    binding.homeWebView.evaluateJavascript("window.__saveQuickMemoryItem && window.__saveQuickMemoryItem($title, $url)", null)
+                    toast("تم حفظ الصفحة في ذاكرة مِحْوَر")
+                }
+                pick.contains("سطح المكتب") || pick.contains("الجوال") -> {
+                    desktopMode = !desktopMode
+                    wv.settings.userAgentString = if (desktopMode) desktopChromeUA else mobileChromeUA
+                    wv.reload()
+                }
+                pick.contains("المواقع الداكنة") -> {
+                    forceDarkWeb = !forceDarkWeb
+                    memoryStore.save("force_dark_web", forceDarkWeb.toString())
+                    if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+                        tabs.forEach { WebSettingsCompat.setAlgorithmicDarkeningAllowed(it.webView.settings, forceDarkWeb) }
+                    }
+                    wv.reload()
+                }
+                pick.contains("PDF") -> printCurrentPage()
+                pick == "الصلاحيات والإشعارات" -> showPermissionsManagerDialog()
+                pick.contains("سرعة المتحدث") -> {
+                    ttsRate = when {
+                        ttsRate < 1.0f -> 1.0f
+                        ttsRate < 1.25f -> 1.25f
+                        ttsRate < 1.5f -> 1.5f
+                        else -> 0.85f
+                    }
+                    toast("سرعة المتحدث الصوتي: ${ttsRate}x")
+                }
+                pick.contains("+15%") -> {
+                    textZoom = (textZoom + 15).coerceAtMost(175)
+                    wv.settings.textZoom = textZoom
+                }
+                pick.contains("100%") -> {
+                    textZoom = 100
+                    wv.settings.textZoom = 100
+                }
+                pick == "تحديث الصفحة" -> wv.reload()
+                pick == "مسح الكوكيز والكاش" -> {
+                    CookieManager.getInstance().removeAllCookies(null)
+                    wv.clearCache(true)
+                    toast("تم مسح بيانات التصفح")
+                }
+            }
+        }
     }
 
     private fun enterPipNow() {
@@ -1172,12 +1343,52 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         voiceEngine.shutdown()
-        tabs.forEach { it.webView.destroy() }
+        tabs.forEach {
+            it.thumbnail?.recycle()
+            it.webView.destroy()
+        }
         tabs.clear()
         super.onDestroy()
     }
 
     private fun toast(msg: String) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    inner class TabGridAdapter(
+        private val onSelect: (Int) -> Unit,
+        private val onClose: (Int) -> Unit
+    ) : RecyclerView.Adapter<TabGridAdapter.VH>() {
+
+        inner class VH(view: View) : RecyclerView.ViewHolder(view) {
+            val tvTitle: TextView = view.findViewById(R.id.tvCardTitle)
+            val ivThumb: ImageView = view.findViewById(R.id.ivCardThumb)
+            val btnClose: ImageButton = view.findViewById(R.id.btnCardClose)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val v = LayoutInflater.from(parent.context).inflate(R.layout.item_tab_card, parent, false)
+            return VH(v)
+        }
+
+        override fun getItemCount(): Int = tabs.size
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val tab = tabs[position]
+            holder.tvTitle.text = if (tab.isSecret) "[سري] ${tab.title}" else tab.title
+            if (tab.thumbnail != null && !tab.thumbnail!!.isRecycled) {
+                holder.ivThumb.setImageBitmap(tab.thumbnail)
+            } else {
+                holder.ivThumb.setImageDrawable(null)
+            }
+            holder.itemView.setOnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onSelect(pos)
+            }
+            holder.btnClose.setOnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) onClose(pos)
+            }
+        }
     }
 }

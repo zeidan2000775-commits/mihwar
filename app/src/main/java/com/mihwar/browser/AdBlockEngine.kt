@@ -8,10 +8,12 @@ import java.util.concurrent.atomic.AtomicInteger
 
 object AdBlockEngine {
     @Volatile var enabled = true
+    @Volatile var strictPopupShield = true
     val blockedAds = AtomicInteger(0)
     val blockedTrackers = AtomicInteger(0)
     val whitelist = ConcurrentHashMap.newKeySet<String>()
 
+    // Includes Arabic streaming/drama/anime popunder networks seen in real usage (laroza, etc.)
     private val adHosts = hashSetOf(
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
         "adservice.google.com", "pagead2.googlesyndication.com", "tpc.googlesyndication.com",
@@ -24,7 +26,11 @@ object AdBlockEngine {
         "sharethrough.com", "triplelift.com", "indexww.com", "33across.com", "spotxchange.com",
         "adform.net", "advertising.com", "media.net", "undertone.com", "teads.tv", "tapjoy.com",
         "a-ads.com", "adcash.com", "admaven.com", "popunder.net", "pushame.com", "notifpush.com",
-        "onclickalgo.com", "onclickmax.com", "realsrv.com", "syndication.realsrv.com", "tsyndicate.com"
+        "onclickalgo.com", "onclickmax.com", "realsrv.com", "syndication.realsrv.com", "tsyndicate.com",
+        // Real Arabic streaming popunder & redirect trap domains
+        "inkvn.com", "thlaovn.pro", "buzzonclick.com", "blcoa.com", "toggle-vpn.org",
+        "3oln.pages.dev", "alwingulla.com", "dolohen.com", "upgulpinon.com", "ptapjmp.com",
+        "wpadmngr.com", "acscdn.com", "bet365.com", "1xbet.com", "melbet.com"
     )
 
     private val trackerHosts = hashSetOf(
@@ -46,6 +52,17 @@ object AdBlockEngine {
     fun persistStats(store: MihwarMemoryStore) {
         store.saveInt("stat_ads", blockedAds.get())
         store.saveInt("stat_trackers", blockedTrackers.get())
+    }
+
+    fun isSuspiciousRedirect(targetUrl: String, currentPageUrl: String): Boolean {
+        if (!enabled || !strictPopupShield) return false
+        val low = targetUrl.lowercase()
+        if (low.contains("/jump/next.php") || low.contains("popunder") || low.contains("clickid=") ||
+            low.contains("zoneid=") || low.contains("affiliate") || low.contains("vpn-offer")) {
+            blockedAds.incrementAndGet()
+            return true
+        }
+        return shouldBlock(targetUrl, currentPageUrl)
     }
 
     fun shouldBlock(requestUrl: String, pageUrl: String): Boolean {
@@ -84,8 +101,18 @@ object AdBlockEngine {
         (function(){
           if(window.__mihwarAdShield) return;
           window.__mihwarAdShield = true;
+          // Neutralize sneaky window.open popunder traps on streaming sites
+          var origOpen = window.open;
+          window.open = function(u){
+            if(!u) return null;
+            var s = String(u).toLowerCase();
+            if(s.indexOf('inkvn')>-1 || s.indexOf('buzzonclick')>-1 || s.indexOf('thlaovn')>-1 || s.indexOf('blcoa')>-1 || s.indexOf('pop')>-1){
+              return null;
+            }
+            return origOpen.apply(window, arguments);
+          };
           var s = document.createElement('style');
-          s.textContent = '.ytp-ad-module,.ytp-ad-overlay-container,ytd-ad-slot-renderer,ytm-promoted-sparkles-web-renderer,[id*="google_ads"],ins.adsbygoogle,.ad-banner,.popup-ad{display:none!important}';
+          s.textContent = '.ytp-ad-module,.ytp-ad-overlay-container,ytd-ad-slot-renderer,ytm-promoted-sparkles-web-renderer,[id*="google_ads"],ins.adsbygoogle,.ad-banner,.popup-ad,.floating-ad{display:none!important}';
           (document.head||document.documentElement).appendChild(s);
           setInterval(function(){
             var skip = document.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button');
@@ -94,7 +121,7 @@ object AdBlockEngine {
             if(v && document.querySelector('.ad-showing') && isFinite(v.duration) && v.duration > 0){
               v.currentTime = v.duration;
             }
-          }, 900);
+          }, 800);
         })();
     """.trimIndent()
 }

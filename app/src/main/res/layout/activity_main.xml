@@ -30,7 +30,6 @@
             android:progressTint="@color/mihwar_accent"
             android:visibility="gone" />
 
-        <!-- Secret Mode Banner -->
         <TextView
             android:id="@+id/tvSecretBanner"
             android:layout_width="match_parent"
@@ -39,7 +38,7 @@
             android:gravity="center"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
-            android:text="الوضع السري نشط — لا يتم حفظ السجل"
+            android:text="الوضع السري نشط — لا يتم حفظ السجل أو الكوكيز"
             android:textColor="#D4C2F8"
             android:textSize="11sp"
             android:textStyle="bold"
@@ -76,7 +75,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@android:color/transparent"
-                android:hint="ابحث داخل الصفحة..."
+                android:hint="العثور على الصفحة..."
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:singleLine="true"
@@ -185,14 +184,6 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_speaker"
                     android:contentDescription="المتحدث الصوتي" />
-
-                <ImageButton
-                    android:id="@+id/btnCopyUrl"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_copy"
-                    android:contentDescription="نسخ الرابط" />
             </LinearLayout>
 
             <LinearLayout
@@ -219,6 +210,24 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_home"
                     android:contentDescription="الرئيسية" />
+
+                <ImageButton
+                    android:id="@+id/btnBrowsingAssist"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_assist"
+                    android:contentDescription="استكشف معاً" />
+
+                <ImageButton
+                    android:id="@+id/btnVideoAssist"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_video"
+                    android:contentDescription="مساعد الفيديو" />
 
                 <FrameLayout
                     android:id="@+id/btnTabsLive"
@@ -248,24 +257,6 @@
                 </FrameLayout>
 
                 <ImageButton
-                    android:id="@+id/btnVideoAssist"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_video"
-                    android:contentDescription="مساعد الفيديو" />
-
-                <ImageButton
-                    android:id="@+id/btnMediaSniffer"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_download"
-                    android:contentDescription="تحميل الوسائط" />
-
-                <ImageButton
                     android:id="@+id/btnMenu"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
@@ -273,6 +264,123 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_menu"
                     android:contentDescription="القائمة" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- LAYER 3: Visual 2-Column Tab Switcher Overlay (Samsung Internet Style!) -->
+    <LinearLayout
+        android:id="@+id/tabSwitcherOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#EE070B12"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="12dp">
+
+            <TextView
+                android:id="@+id/tvTabsHeaderTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="علامات التبويب"
+                android:textColor="@color/mihwar_text"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnCloseAllTabs"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="10dp"
+                android:text="إغلاق الكل"
+                android:textColor="@color/mihwar_danger"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnCloseTabOverlay"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_close"
+                android:contentDescription="إغلاق" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvTabsGrid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:padding="8dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
+
+            <LinearLayout
+                android:id="@+id/btnNewTabFromGrid"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginEnd="12dp"
+                android:background="@drawable/bg_pill_bar"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_add"
+                    android:contentDescription="تبويب جديد" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="6dp"
+                    android:text="تبويب جديد"
+                    android:textColor="@color/mihwar_text"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnSecretTabFromGrid"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_pill_bar"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_lock"
+                    android:contentDescription="تبويب سري" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="6dp"
+                    android:text="الوضع السري"
+                    android:textColor="@color/mihwar_secret"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

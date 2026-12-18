@@ -1,4 +1,4 @@
-name: Build Mihwar v6 Flagship APK
+name: Build Mihwar v7 OneUI APK
 
 on:
   push:
@@ -29,9 +29,9 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Upload Mihwar v6 Flagship APK
+      - name: Upload Mihwar v7 OneUI APK
         uses: actions/upload-artifact@v4
         with:
-          name: Mihwar-v6-Flagship-APK
+          name: Mihwar-v7-OneUI-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30

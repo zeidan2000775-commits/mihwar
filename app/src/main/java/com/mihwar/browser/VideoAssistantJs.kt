@@ -9,6 +9,25 @@ object VideoAssistantJs {
             Object.defineProperty(document, 'hidden', { get: function(){ return false; }, configurable: true });
             Object.defineProperty(document, 'visibilityState', { get: function(){ return 'visible'; }, configurable: true });
           } catch(e){}
+
+          // Double-tap left/right on HTML5 video for -10s / +10s seek (Samsung Video Assistant style)
+          var lastTap = 0;
+          document.addEventListener('touchend', function(e){
+            var v = e.target && e.target.tagName === 'VIDEO' ? e.target : null;
+            if(!v) return;
+            var now = Date.now();
+            if(now - lastTap < 300){
+              var rect = v.getBoundingClientRect();
+              var x = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : rect.width/2;
+              if(x > rect.left + rect.width * 0.62){
+                v.currentTime = Math.min(v.duration || 99999, v.currentTime + 10);
+              } else if(x < rect.left + rect.width * 0.38){
+                v.currentTime = Math.max(0, v.currentTime - 10);
+              }
+            }
+            lastTap = now;
+          }, { passive: true });
+
           function scanMedia(){
             var list = [];
             document.querySelectorAll('video, audio, source').forEach(function(el){

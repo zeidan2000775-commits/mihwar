@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">مِحْوَر</string>
-    <string name="search_hint">ابحث أو اكتب رابطاً...</string>
+    <string name="search_hint">البحث أو إدخال URL</string>
 </resources>
