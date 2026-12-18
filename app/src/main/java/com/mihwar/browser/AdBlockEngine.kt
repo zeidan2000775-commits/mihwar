@@ -1,6 +1,5 @@
 package com.mihwar.browser
 
-import android.net.Uri
 import android.webkit.WebResourceResponse
 import java.io.ByteArrayInputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -13,7 +12,6 @@ object AdBlockEngine {
     val blockedTrackers = AtomicInteger(0)
     val whitelist = ConcurrentHashMap.newKeySet<String>()
 
-    // Includes Arabic streaming/drama/anime popunder networks seen in real usage (laroza, etc.)
     private val adHosts = hashSetOf(
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
         "adservice.google.com", "pagead2.googlesyndication.com", "tpc.googlesyndication.com",
@@ -27,10 +25,12 @@ object AdBlockEngine {
         "adform.net", "advertising.com", "media.net", "undertone.com", "teads.tv", "tapjoy.com",
         "a-ads.com", "adcash.com", "admaven.com", "popunder.net", "pushame.com", "notifpush.com",
         "onclickalgo.com", "onclickmax.com", "realsrv.com", "syndication.realsrv.com", "tsyndicate.com",
-        // Real Arabic streaming popunder & redirect trap domains
         "inkvn.com", "thlaovn.pro", "buzzonclick.com", "blcoa.com", "toggle-vpn.org",
         "3oln.pages.dev", "alwingulla.com", "dolohen.com", "upgulpinon.com", "ptapjmp.com",
-        "wpadmngr.com", "acscdn.com", "bet365.com", "1xbet.com", "melbet.com"
+        "wpadmngr.com", "acscdn.com", "bet365.com", "1xbet.com", "melbet.com",
+        "profitabledisplaynetwork.com", "highperformanceformat.com", "effectivegatecpm.com",
+        "topcreativeformat.com", "adskeeper.com", "adtelligent.com", "richpush.co", "evadav.com",
+        "galaksion.com", "trafficstars.com", "trafficjunky.net", "plugrush.com", "ero-advertising.com"
     )
 
     private val trackerHosts = hashSetOf(
@@ -44,9 +44,36 @@ object AdBlockEngine {
         "static.ads-twitter.com", "sc-static.net", "tr.snapchat.com", "omtrdc.net"
     )
 
-    fun loadPersistedStats(store: MihwarMemoryStore) {
+    // Confirmed popunder/forced-redirect hosts blocked even on navigation hops
+    private val popunderHosts = hashSetOf(
+        "inkvn.com", "thlaovn.pro", "buzzonclick.com", "blcoa.com", "toggle-vpn.org",
+        "3oln.pages.dev", "popads.net", "popcash.net", "propellerads.com", "adsterra.com",
+        "highcpmgate.com", "hilltopads.net", "clickadu.com", "monetag.com", "onclickalgo.com",
+        "onclickmax.com", "alwingulla.com", "dolohen.com", "upgulpinon.com", "ptapjmp.com",
+        "wpadmngr.com", "profitabledisplaynetwork.com", "effectivegatecpm.com",
+        "highperformanceformat.com", "topcreativeformat.com", "popunder.net"
+    )
+
+    fun totalDomainCount(): Int = adHosts.size + trackerHosts.size
+
+    fun isWhitelisted(pageHost: String): Boolean {
+        val h = pageHost.lowercase().trim()
+        return h.isNotEmpty() && whitelist.contains(h)
+    }
+
+    fun loadPersisted(store: MihwarMemoryStore) {
         blockedAds.set(store.loadInt("stat_ads", 0))
         blockedTrackers.set(store.loadInt("stat_trackers", 0))
+        enabled = store.loadBool("shield_enabled", true)
+        strictPopupShield = store.loadBool("shield_strict_popup", true)
+        whitelist.clear()
+        whitelist.addAll(store.loadStringSet("shield_whitelist"))
+    }
+
+    fun persistConfig(store: MihwarMemoryStore) {
+        store.saveBool("shield_enabled", enabled)
+        store.saveBool("shield_strict_popup", strictPopupShield)
+        store.saveStringSet("shield_whitelist", whitelist)
     }
 
     fun persistStats(store: MihwarMemoryStore) {
@@ -54,25 +81,47 @@ object AdBlockEngine {
         store.saveInt("stat_trackers", blockedTrackers.get())
     }
 
-    fun isSuspiciousRedirect(targetUrl: String, currentPageUrl: String): Boolean {
+    fun resetStats(store: MihwarMemoryStore) {
+        blockedAds.set(0)
+        blockedTrackers.set(0)
+        persistStats(store)
+    }
+
+    /**
+     * F05: Checks forced ad/popunder redirects during navigation.
+     * Respects per-site whitelist and avoids broad false-positive substrings.
+     */
+    fun isSuspiciousRedirect(targetUrl: String, pageHost: String): Boolean {
         if (!enabled || !strictPopupShield) return false
-        val low = targetUrl.lowercase()
-        if (low.contains("/jump/next.php") || low.contains("popunder") || low.contains("clickid=") ||
-            low.contains("zoneid=") || low.contains("affiliate") || low.contains("vpn-offer")) {
+        if (isWhitelisted(pageHost)) return false
+
+        val targetHost = UrlResolver.extractHost(targetUrl)
+        if (targetHost.isEmpty()) return false
+        if (matchesSet(targetHost, popunderHosts)) {
             blockedAds.incrementAndGet()
             return true
         }
-        return shouldBlock(targetUrl, currentPageUrl)
+        val pathLower = targetUrl.lowercase()
+        if (pathLower.contains("/jump/next.php") || pathLower.contains("/afu.php")) {
+            blockedAds.incrementAndGet()
+            return true
+        }
+        return false
     }
 
-    fun shouldBlock(requestUrl: String, pageUrl: String): Boolean {
+    /**
+     * F05: Strict host-based blocking for subresources only.
+     * NEVER blocks main-frame navigations so visiting segment.com/hotjar.com/sentry.io directly works.
+     */
+    fun shouldBlockRequest(requestUrl: String, pageHost: String, isMainFrame: Boolean): Boolean {
         if (!enabled) return false
-        val pageHost = runCatching { Uri.parse(pageUrl).host?.lowercase() }.getOrNull().orEmpty()
-        if (pageHost.isNotEmpty() && whitelist.contains(pageHost)) return false
+        if (isMainFrame) return false
+        if (isWhitelisted(pageHost)) return false
 
-        val host = runCatching { Uri.parse(requestUrl).host?.lowercase() }.getOrNull() ?: return false
+        val host = UrlResolver.extractHost(requestUrl)
+        if (host.isEmpty()) return false
 
-        if (matchesSet(host, adHosts) || requestUrl.contains("/pagead/") || requestUrl.contains("doubleclick")) {
+        if (matchesSet(host, adHosts) || requestUrl.contains("/pagead/")) {
             blockedAds.incrementAndGet()
             return true
         }
@@ -97,18 +146,23 @@ object AdBlockEngine {
     fun emptyResponse(): WebResourceResponse =
         WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
 
+    // F05: Removed false-positive 'pop' and 'vpn' substring blocks from window.open
     val cosmeticAndSkipJs = """
         (function(){
           if(window.__mihwarAdShield) return;
           window.__mihwarAdShield = true;
-          // Neutralize sneaky window.open popunder traps on streaming sites
+          var blockedOpenHosts = ['inkvn.com','buzzonclick.com','thlaovn.pro','blcoa.com','toggle-vpn.org','3oln.pages.dev','popads.net','popcash.net','propellerads.com','adsterra.com'];
           var origOpen = window.open;
           window.open = function(u){
             if(!u) return null;
-            var s = String(u).toLowerCase();
-            if(s.indexOf('inkvn')>-1 || s.indexOf('buzzonclick')>-1 || s.indexOf('thlaovn')>-1 || s.indexOf('blcoa')>-1 || s.indexOf('pop')>-1){
-              return null;
-            }
+            try {
+              var parsed = new URL(String(u), window.location.href);
+              var h = (parsed.hostname || '').toLowerCase();
+              for (var i = 0; i < blockedOpenHosts.length; i++) {
+                var b = blockedOpenHosts[i];
+                if (h === b || h.endsWith('.' + b)) return null;
+              }
+            } catch(e){}
             return origOpen.apply(window, arguments);
           };
           var s = document.createElement('style');
