@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/mihwar_bg">
 
-    <!-- LAYER 1: Exact Mihwar Flagship UI (offline asset, full interactive suite) -->
+    <!-- LAYER 1: Ultra-Fast Zero-Lag Mihwar Home UI -->
     <WebView
         android:id="@+id/homeWebView"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:overScrollMode="never" />
 
-    <!-- LAYER 2: Real Live External Web Browser (YouTube, Anime, Netlify, GitHub, Any URL) -->
+    <!-- LAYER 2: Multi-Tab Native Browser -->
     <LinearLayout
         android:id="@+id/liveWebContainer"
         android:layout_width="match_parent"
@@ -28,19 +30,94 @@
             android:progressTint="@color/mihwar_accent"
             android:visibility="gone" />
 
+        <!-- Secret Mode Banner -->
+        <TextView
+            android:id="@+id/tvSecretBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#231938"
+            android:gravity="center"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:text="الوضع السري نشط — لا يتم حفظ السجل"
+            android:textColor="#D4C2F8"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <WebView
-                android:id="@+id/liveWebView"
+            <FrameLayout
+                android:id="@+id/webViewHost"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
+                android:layout_height="match_parent"
+                android:background="@color/mihwar_bg" />
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-        <!-- Sleek One UI 7 Bottom Bar when browsing live sites -->
+        <!-- Inline Find-in-Page Bar -->
+        <LinearLayout
+            android:id="@+id/findBar"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:background="@color/mihwar_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/etFindQuery"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="ابحث داخل الصفحة..."
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textColor="@color/mihwar_text"
+                android:textColorHint="@color/mihwar_muted"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnFindPrev"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="السابق"
+                android:textColor="@color/mihwar_accent"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnFindNext"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="التالي"
+                android:textColor="@color/mihwar_accent"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnFindClose"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_close"
+                android:contentDescription="إغلاق البحث" />
+        </LinearLayout>
+
+        <!-- One UI 7 Clean Bottom Bar -->
         <LinearLayout
             android:id="@+id/liveBottomBar"
             android:layout_width="match_parent"
@@ -48,13 +125,13 @@
             android:orientation="vertical"
             android:background="@color/mihwar_elev"
             android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
+            android:paddingBottom="6dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
+                android:layout_height="44dp"
                 android:background="@drawable/bg_pill_bar"
                 android:gravity="center_vertical"
                 android:paddingStart="8dp"
@@ -62,8 +139,8 @@
 
                 <ImageButton
                     android:id="@+id/btnShield"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_shield"
                     android:contentDescription="درع الحجب" />
@@ -87,31 +164,40 @@
                     android:hint="@string/search_hint"
                     android:imeOptions="actionGo"
                     android:inputType="textUri"
+                    android:selectAllOnFocus="true"
                     android:singleLine="true"
                     android:textColor="@color/mihwar_text"
                     android:textColorHint="@color/mihwar_muted"
                     android:textSize="13sp" />
 
                 <ImageButton
+                    android:id="@+id/btnVoiceSearchLive"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_mic"
+                    android:contentDescription="بحث صوتي" />
+
+                <ImageButton
+                    android:id="@+id/btnSpeakPage"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_speaker"
+                    android:contentDescription="المتحدث الصوتي" />
+
+                <ImageButton
                     android:id="@+id/btnCopyUrl"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_copy"
                     android:contentDescription="نسخ الرابط" />
-
-                <ImageButton
-                    android:id="@+id/btnAssist"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_sparkles"
-                    android:contentDescription="تلخيص وترجمة" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="44dp"
                 android:layout_marginTop="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
@@ -132,7 +218,34 @@
                     android:layout_weight="1"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_home"
-                    android:contentDescription="العودة لواجهة محور" />
+                    android:contentDescription="الرئيسية" />
+
+                <FrameLayout
+                    android:id="@+id/btnTabsLive"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_tabs"
+                        android:contentDescription="التبويبات" />
+
+                    <TextView
+                        android:id="@+id/tvTabCountLive"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="1"
+                        android:textColor="@color/mihwar_accent"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
 
                 <ImageButton
                     android:id="@+id/btnVideoAssist"
@@ -159,12 +272,12 @@
                     android:layout_weight="1"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_menu"
-                    android:contentDescription="القائمة السريعة" />
+                    android:contentDescription="القائمة" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Fullscreen Video Layer -->
+    <!-- Fullscreen Video Container -->
     <FrameLayout
         android:id="@+id/fullscreenContainer"
         android:layout_width="match_parent"

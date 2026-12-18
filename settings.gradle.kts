@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "MihwarFlagship"
+rootProject.name = "MihwarBrowser"
 include(":app")

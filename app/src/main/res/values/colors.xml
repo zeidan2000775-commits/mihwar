@@ -3,10 +3,10 @@
     <color name="mihwar_bg">#070B12</color>
     <color name="mihwar_elev">#0D131F</color>
     <color name="mihwar_card">#121B2B</color>
-    <color name="mihwar_border">#24314A</color>
+    <color name="mihwar_border">#2A3548</color>
     <color name="mihwar_text">#F2ECE1</color>
     <color name="mihwar_muted">#98A3B6</color>
     <color name="mihwar_accent">#D4B895</color>
-    <color name="mihwar_accent_text">#0A0E17</color>
     <color name="mihwar_ok">#7FB69E</color>
+    <color name="mihwar_danger">#D97777</color>
 </resources>

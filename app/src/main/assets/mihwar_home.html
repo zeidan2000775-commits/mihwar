@@ -1,2701 +1,844 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-mode="dark" data-palette="navy" data-bar-pos="top">
+<html lang="ar" dir="rtl" data-mode="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#070B12" />
-  <title>مِحْوَر — المتصفح الشخصي الفائق</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <style>
-    :root {
-      --bg: #070B12;
-      --bg-elev: #0D131F;
-      --bg-card: #121B2B;
-      --bg-hover: #19253A;
-      --border: rgba(212, 184, 149, 0.14);
-      --border-strong: rgba(212, 184, 149, 0.30);
-      --text: #F2ECE1;
-      --text-muted: #98A3B6;
-      --accent: #D4B895;
-      --accent-soft: rgba(212, 184, 149, 0.14);
-      --accent-text: #0A0E17;
-      --secret: #9A84C6;
-      --secret-soft: rgba(154, 132, 198, 0.16);
-      --danger: #D97777;
-      --ok: #7FB69E;
-      --font-main: "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>مِحْوَر — المتصفح الشخصي الفائق</title>
+<style>
+  :root {
+    --bg: #070B12;
+    --elev: #0D131F;
+    --card: #121B2B;
+    --card-hover: #182438;
+    --border: rgba(212, 184, 149, 0.16);
+    --border-strong: rgba(212, 184, 149, 0.34);
+    --text: #F2ECE1;
+    --muted: #98A3B6;
+    --accent: #D4B895;
+    --accent-soft: rgba(212, 184, 149, 0.14);
+    --accent-text: #090E18;
+    --ok: #7FB69E;
+    --danger: #D97777;
+    --secret: #9A84C6;
+  }
+  html[data-mode="light"] {
+    --bg: #F6F3EC;
+    --elev: #ECE6DA;
+    --card: #FFFFFF;
+    --card-hover: #F2EDE2;
+    --border: rgba(26, 35, 50, 0.12);
+    --border-strong: rgba(26, 35, 50, 0.25);
+    --text: #161E2C;
+    --muted: #5A6577;
+    --accent: #8B6943;
+    --accent-soft: rgba(139, 105, 67, 0.12);
+    --accent-text: #FFFFFF;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    overflow-x: hidden;
+  }
+  body { display: flex; flex-direction: column; height: 100dvh; }
 
-    html[data-palette="obsidian"][data-mode="dark"] {
-      --bg: #050506;
-      --bg-elev: #0C0D10;
-      --bg-card: #131418;
-      --bg-hover: #1C1E24;
-    }
+  /* Top Compact One UI 7 Header */
+  .top-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: var(--elev);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; }
+  .brand-badge {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: var(--accent-soft); border: 1px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center; color: var(--accent);
+  }
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0;
+  }
+  .icon-btn:active { background: var(--card-hover); transform: scale(0.96); }
+  .icon-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-    html[data-palette="plum"][data-mode="dark"] {
-      --bg: #0D0912;
-      --bg-elev: #150F1E;
-      --bg-card: #1E162B;
-      --bg-hover: #281E38;
-    }
+  /* Main Scroll Area (GPU smooth) */
+  .main-scroll {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 14px 20px;
+  }
 
-    html[data-mode="light"] {
-      --bg: #F4EFE6;
-      --bg-elev: #FAF7F1;
-      --bg-card: #EFE8DC;
-      --bg-hover: #E5DBCB;
-      --border: rgba(34, 45, 66, 0.14);
-      --border-strong: rgba(34, 45, 66, 0.30);
-      --text: #161E2E;
-      --text-muted: #5A6475;
-      --accent: #22304A;
-      --accent-soft: rgba(34, 48, 74, 0.10);
-      --accent-text: #FAF7F1;
-    }
+  /* Clock & Weather Hero */
+  .hero { text-align: center; margin: 4px 0 16px; }
+  .clock { font-size: 38px; font-weight: 700; letter-spacing: 0.5px; line-height: 1.1; }
+  .meta-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 8px; padding: 5px 14px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
 
-    html[data-secret="true"] {
-      --bg: #0B0812;
-      --bg-elev: #140F20;
-      --bg-card: #1C152B;
-      --bg-hover: #261D3A;
-      --border: rgba(154, 132, 198, 0.28);
-      --accent: #B7A2DC;
-      --accent-soft: rgba(154, 132, 198, 0.18);
-      --accent-text: #0B0812;
-    }
+  /* Search Pill with Native Voice Search & Go */
+  .search-box {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--border-strong);
+    border-radius: 18px; padding: 5px 6px 5px 10px; margin-bottom: 12px;
+  }
+  .search-box input {
+    flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 14px; padding: 8px 6px; font-family: inherit;
+  }
+  .search-box input::placeholder { color: var(--muted); }
+  .btn-go {
+    background: var(--accent); color: var(--accent-text);
+    border: none; border-radius: 13px; padding: 9px 15px;
+    font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .btn-go:active { opacity: 0.85; }
 
-    html[data-contrast="true"] {
-      --border: rgba(255, 255, 255, 0.45);
-      --text: #FFFFFF;
-      --text-muted: #DCE3EE;
-    }
-    html[data-mode="light"][data-contrast="true"] {
-      --border: rgba(0, 0, 0, 0.50);
-      --text: #000000;
-      --text-muted: #1E1E1E;
-    }
-    html[data-sysfont="true"] * {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
-    }
+  /* Search Engines Row */
+  .engines-row {
+    display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px;
+    scrollbar-width: none;
+  }
+  .engines-row::-webkit-scrollbar { display: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 12px; white-space: nowrap;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .chip.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-main);
-      overflow: hidden;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      transition: background 0.25s ease, color 0.25s ease;
-    }
+  /* Category Tabs */
+  .section-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 6px 0 10px; gap: 8px;
+  }
+  .cat-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .cat-tabs::-webkit-scrollbar { display: none; }
+  .cat-btn {
+    padding: 6px 13px; border-radius: 11px; font-size: 12px; font-weight: 600;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; white-space: nowrap;
+  }
+  .cat-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-    /* Animated Top Progress Bar */
-    .load-bar {
-      position: fixed;
-      top: 0;
-      right: 0;
-      height: 2.5px;
-      width: 0%;
-      background: linear-gradient(90deg, transparent, var(--accent));
-      z-index: 120;
-      transition: width 0.28s ease, opacity 0.25s ease;
-      opacity: 0;
-      pointer-events: none;
-    }
-    .load-bar.active { opacity: 1; }
+  /* Symmetric 2-Column Quick Dial Grid (Zero Orphan Black Gap!) */
+  .qd-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px; margin-bottom: 16px;
+  }
+  .qd-card {
+    display: flex; align-items: center; gap: 11px;
+    padding: 13px 12px; border-radius: 16px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); text-decoration: none; cursor: pointer;
+    min-height: 62px;
+  }
+  .qd-card:active { background: var(--card-hover); transform: scale(0.98); }
+  .qd-ico {
+    width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+    background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qd-info { min-width: 0; flex: 1; }
+  .qd-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qd-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
-    .browser-shell {
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      width: 100%;
-    }
-    html[data-bar-pos="bottom"] .browser-shell {
-      flex-direction: column-reverse;
-    }
+  /* Cards (Privacy, Voice Reader, Memory, Recent) */
+  .panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 14px; margin-bottom: 14px;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .panel-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+  .panel-link { font-size: 11px; color: var(--accent); background: none; border: none; cursor: pointer; font-weight: 600; }
 
-    .top-chrome {
-      background: var(--bg-elev);
-      border-bottom: 1px solid var(--border);
-      z-index: 40;
-      flex-shrink: 0;
-    }
-    html[data-bar-pos="bottom"] .top-chrome {
-      border-bottom: none;
-      border-top: 1px solid var(--border);
-    }
-    html[data-fullscreen="true"] .top-chrome { display: none; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-box {
+    background: var(--elev); border: 1px solid var(--border);
+    border-radius: 13px; padding: 10px 6px; text-align: center;
+  }
+  .stat-num { font-size: 20px; font-weight: 800; color: var(--accent); }
+  .stat-num.ok { color: var(--ok); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
-    .tab-strip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px 2px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .tab-strip::-webkit-scrollbar { display: none; }
+  /* Native Voice Speaker Card */
+  .voice-row { display: flex; gap: 8px; align-items: center; }
+  .voice-input {
+    flex: 1; min-width: 0; background: var(--elev); border: 1px solid var(--border);
+    border-radius: 12px; padding: 9px 11px; color: var(--text); font-size: 13px; font-family: inherit;
+    outline: none;
+  }
+  .btn-soft {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-soft); border: 1px solid var(--border-strong);
+    color: var(--accent); border-radius: 12px; padding: 9px 12px;
+    font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .btn-soft.danger { background: rgba(217,119,119,0.14); border-color: rgba(217,119,119,0.35); color: var(--danger); }
 
-    .tab-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-      background: transparent;
-      color: var(--text-muted);
-      border: 1px solid transparent;
-      cursor: pointer;
-      max-width: 195px;
-      white-space: nowrap;
-      transition: all 0.16s ease;
-      flex-shrink: 0;
-    }
-    .tab-pill:hover { background: var(--bg-card); color: var(--text); }
-    .tab-pill.active {
-      background: var(--bg-card);
-      color: var(--text);
-      border-color: var(--border-strong);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
-    }
-    .tab-pill .tab-title {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 115px;
-    }
-    .group-dot { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+  /* Memory & Recent Chips */
+  .list-stack { display: flex; flex-direction: column; gap: 8px; }
+  .mem-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--elev); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px; font-size: 12px;
+  }
+  .mem-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .mem-del { background: none; border: none; color: var(--danger); cursor: pointer; padding: 4px; display: flex; }
 
-    .addr-bar-row {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 12px 8px;
-    }
+  .recent-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+  .recent-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 11px; border-radius: 11px;
+    background: var(--elev); border: 1px solid var(--border);
+    color: var(--text); font-size: 12px; cursor: pointer;
+  }
 
-    .bookmarks-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 12px 7px;
-      border-top: 1px solid var(--border);
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .bookmarks-bar::-webkit-scrollbar { display: none; }
-    .bm-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
-      border-radius: 8px;
-      font-size: 11px;
-      color: var(--text-muted);
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      white-space: nowrap;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .bm-chip:hover { color: var(--text); border-color: var(--accent); }
+  /* Bottom One UI 7 Navigation Dock */
+  .bottom-dock {
+    display: flex; align-items: center; justify-content: space-around;
+    background: var(--elev); border-top: 1px solid var(--border);
+    padding: 6px 8px; flex-shrink: 0;
+  }
+  .dock-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: none; border: none; color: var(--muted); padding: 6px 4px;
+    font-size: 10px; font-weight: 600; cursor: pointer; border-radius: 12px;
+  }
+  .dock-btn.active { color: var(--accent); }
+  .dock-btn:active { background: var(--card); }
 
-    .icon-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-muted);
-      background: transparent;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: all 0.16s ease;
-      flex-shrink: 0;
-      position: relative;
-    }
-    .icon-btn:hover { background: var(--bg-card); color: var(--text); border-color: var(--border); }
-    .icon-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--border-strong); }
-
-    .omnibox {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 3px 8px;
-      height: 38px;
-      position: relative;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .omnibox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-    .omnibox input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: var(--text);
-      font-size: 13px;
-      min-width: 0;
-    }
-    .omnibox input::placeholder { color: var(--text-muted); }
-
-    .omni-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 8px;
-      border-radius: 8px;
-      font-size: 11px;
-      color: var(--text);
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .omni-chip:hover { border-color: var(--accent); }
-
-    .workspace-body {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .main-viewport {
-      flex: 1;
-      overflow-y: auto;
-      position: relative;
-      scroll-behavior: smooth;
-    }
-    .main-viewport.mobile-sim {
-      max-width: 430px;
-      margin: 10px auto;
-      border: 1px solid var(--border-strong);
-      border-radius: 22px;
-      background: var(--bg-elev);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-
-    .side-rail {
-      width: 52px;
-      background: var(--bg-elev);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 10px 0;
-      gap: 6px;
-      flex-shrink: 0;
-      z-index: 30;
-    }
-    html[data-fullscreen="true"] .side-rail { display: none; }
-
-    /* Mobile Samsung One UI Bottom Dock (< 640px) */
-    .mobile-dock {
-      display: none;
-      background: var(--bg-elev);
-      border-top: 1px solid var(--border);
-      padding: 6px 14px;
-      justify-content: space-around;
-      align-items: center;
-      flex-shrink: 0;
-      z-index: 45;
-    }
-    @media (max-width: 640px) {
-      .side-rail { display: none; }
-      .mobile-dock { display: flex; }
-      html[data-fullscreen="true"] .mobile-dock { display: none; }
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
-      transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
-    }
-    .card-hover:hover {
-      border-color: var(--border-strong);
-      background: var(--bg-hover);
-      transform: translateY(-2px);
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: var(--accent-text);
-      border: none;
-      border-radius: 11px;
-      padding: 8px 15px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: opacity 0.15s ease;
-    }
-    .btn-primary:hover { opacity: 0.9; }
-
-    .btn-ghost {
-      background: var(--bg-card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 7px 12px;
-      font-size: 12px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: all 0.15s ease;
-    }
-    .btn-ghost:hover { border-color: var(--border-strong); background: var(--bg-hover); }
-
-    .addr-dropdown {
-      position: absolute;
-      top: calc(100% + 8px);
-      right: 0;
-      left: 0;
-      background: var(--bg-elev);
-      border: 1px solid var(--border-strong);
-      border-radius: 16px;
-      padding: 12px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
-      z-index: 60;
-      display: none;
-    }
-    html[data-bar-pos="bottom"] .addr-dropdown { top: auto; bottom: calc(100% + 8px); }
-    .addr-dropdown.open { display: block; }
-
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.58);
-      backdrop-filter: blur(5px);
-      z-index: 70;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .drawer-backdrop.open { display: flex; }
-
-    .sheet-panel {
-      background: var(--bg-elev);
-      border: 1px solid var(--border-strong);
-      border-radius: 20px;
-      width: 100%;
-      max-width: 680px;
-      max-height: 88dvh;
-      overflow-y: auto;
-      padding: 18px;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
-    }
-
-    .side-drawer {
-      position: fixed;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: min(450px, 94vw);
-      background: var(--bg-elev);
-      border-right: 1px solid var(--border-strong);
-      z-index: 75;
-      transform: translateX(-100%);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      display: flex;
-      flex-direction: column;
-      box-shadow: 16px 0 45px rgba(0, 0, 0, 0.5);
-    }
-    .side-drawer.open { transform: translateX(0); }
-
-    .selection-popup, .context-menu {
-      position: fixed;
-      z-index: 95;
-      background: var(--bg-elev);
-      border: 1px solid var(--border-strong);
-      border-radius: 13px;
-      padding: 4px;
-      display: none;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-    }
-    .selection-popup.open { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
-    .context-menu.open { display: flex; flex-direction: column; min-width: 195px; gap: 2px; }
-
-    .find-bar {
-      position: sticky;
-      top: 0;
-      z-index: 35;
-      background: var(--bg-elev);
-      border-bottom: 1px solid var(--border-strong);
-      padding: 8px 14px;
-      display: none;
-      align-items: center;
-      gap: 8px;
-    }
-    .find-bar.open { display: flex; }
-
-    mark.find-hl { background: var(--accent); color: var(--accent-text); border-radius: 4px; padding: 0 2px; }
-    mark.find-hl.current { outline: 2px solid var(--text); }
-
-    .scroll-fab {
-      position: fixed;
-      bottom: 22px;
-      left: 22px;
-      z-index: 45;
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-    }
-    html[data-bar-pos="bottom"] .scroll-fab { bottom: 112px; }
-    .scroll-fab.visible { display: flex; }
-
-    .exit-fs-fab {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      z-index: 80;
-      display: none;
-    }
-    html[data-fullscreen="true"] .exit-fs-fab { display: inline-flex; }
-
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: var(--bg-card);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 12px;
-      padding: 9px 16px;
-      font-size: 12.5px;
-      z-index: 115;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.22s ease;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    .switch {
-      width: 40px;
-      height: 22px;
-      border-radius: 999px;
-      background: var(--bg-hover);
-      border: 1px solid var(--border-strong);
-      position: relative;
-      cursor: pointer;
-      transition: background 0.2s ease;
-      flex-shrink: 0;
-    }
-    .switch::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      width: 16px;
-      height: 16px;
-      border-radius: 999px;
-      background: var(--text-muted);
-      transition: transform 0.2s ease, background 0.2s ease;
-    }
-    .switch.on { background: var(--accent-soft); border-color: var(--accent); }
-    .switch.on::after { transform: translateX(-18px); background: var(--accent); }
-
-    .stack-tab-card { margin-top: -18px; box-shadow: 0 -8px 20px rgba(0,0,0,0.35); transition: transform 0.18s ease; }
-    .stack-tab-card:first-child { margin-top: 0; }
-    .stack-tab-card:hover { transform: translateY(-6px); z-index: 10; }
-
-    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; height: calc(100dvh - 135px); padding: 12px; }
-    @media (max-width: 768px) { .split-grid { grid-template-columns: 1fr; height: auto; } }
-
-    .bg-audio-pill {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      border: 1px solid var(--border-strong);
-      color: var(--accent);
-      font-size: 11px;
-      cursor: pointer;
-    }
-    .bg-audio-pill.active { display: inline-flex; }
-
-    .focus-ruler-line {
-      position: fixed;
-      left: 0;
-      right: 0;
-      height: 36px;
-      pointer-events: none;
-      background: linear-gradient(to bottom, transparent, var(--accent-soft), transparent);
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      z-index: 25;
-      display: none;
-    }
-
-    .web-frame-wrap {
-      display: flex;
-      flex-direction: column;
-      height: calc(100dvh - 132px);
-    }
-    .web-frame-wrap iframe {
-      flex: 1;
-      width: 100%;
-      border: none;
-      background: #ffffff;
-    }
-  </style>
+  /* Modal Sheet */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+    display: none; align-items: flex-end; justify-content: center; z-index: 99;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-sheet {
+    width: 100%; max-width: 540px; max-height: 82dvh; overflow-y: auto;
+    background: var(--elev); border-top: 1px solid var(--border-strong);
+    border-radius: 22px 22px 0 0; padding: 16px 16px 24px;
+  }
+  .field {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 12px; color: var(--text);
+    font-size: 13px; margin-bottom: 10px; outline: none; font-family: inherit;
+  }
+  .toast {
+    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+    background: var(--card); border: 1px solid var(--border-strong);
+    color: var(--text); padding: 9px 16px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; display: none; z-index: 120;
+  }
+  .toast.show { display: block; }
+</style>
 </head>
 <body>
-  <div id="loadBar" class="load-bar"></div>
-  <div id="focusRuler" class="focus-ruler-line"></div>
 
-  <button id="btnExitFullscreen" class="btn-primary exit-fs-fab !py-1.5 !px-3 !text-xs shadow-xl">
-    <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i> خروج من ملء الشاشة
+<!-- Clean One UI 7 Top Header -->
+<header class="top-header">
+  <div class="brand">
+    <div class="brand-badge">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+    </div>
+    <span>مِحْوَر</span>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" id="btnShieldTop" title="حاجب الإعلانات" onclick="toggleAdBlock()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FB69E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L4 6.5V11.5C4 16.5 7.4 20.8 12 22C16.6 20.8 20 16.5 20 11.5V6.5L12 3Z"/><path d="M9 12.2L11.2 14.4L15.5 10"/></svg>
+    </button>
+        <button class="icon-btn" id="btnSecretTop" title="تبويب سري" onclick="openSecretTab()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A84C6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </button>
+    <button class="icon-btn" id="btnMemoryTop" title="الذاكرة الشخصية" onclick="openModal('memoryModal')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4B895" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    </button>
+        <button class="icon-btn" id="btnPermsTop" title="الصلاحيات والإشعارات" onclick="openPermsManager()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4B895" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    </button>
+    <button class="icon-btn" id="btnThemeTop" title="الوضع الليلي والنهاري" onclick="toggleTheme()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="main-scroll">
+  <!-- Clock & Weather -->
+  <section class="hero">
+    <div class="clock" id="clockText">--:--</div>
+    <div class="meta-pill">
+      <span id="dateText">الرياض</span>
+      <span>•</span>
+      <span id="weatherText">الرياض --°م</span>
+    </div>
+  </section>
+
+  <!-- Main Search + Native Arabic Voice Search -->
+  <div class="search-box">
+    <button class="icon-btn" style="width:36px;height:36px;border:none;background:transparent;" onclick="startVoiceSearch()" title="بحث صوتي">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4B895" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
+    </button>
+    <input id="searchInput" type="text" placeholder="ابحث في جوجل، يوتيوب، أو اكتب رابطاً..." autocomplete="off" />
+    <button class="btn-go" onclick="executeSearch()">بحث</button>
+  </div>
+
+  <!-- Search Engine Switcher -->
+  <div class="engines-row" id="enginesRow"></div>
+
+  <!-- Quick Dial Categories & Add -->
+  <div class="section-bar">
+    <div class="cat-tabs" id="catTabs"></div>
+    <div style="display:flex;gap:6px;flex-shrink:0;"><button class="cat-btn" id="btnEditSites" onclick="toggleEditSites()">تعديل</button><button class="cat-btn" style="color:var(--accent);border-color:var(--border-strong);" onclick="openModal('addSiteModal')">+ موقع</button></div>
+  </div>
+
+  <!-- Symmetric 2-Column Quick Dial Grid -->
+  <div class="qd-grid" id="qdGrid"></div>
+
+  <!-- Native Arabic Voice Speaker Panel -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4B895" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <span>المتحدث الصوتي (قراءة فورية)</span>
+      </div>
+      <button class="panel-link" id="btnRateToggle" onclick="cycleVoiceRate()">السرعة: 1.0x</button>
+    </div>
+    <div class="voice-row">
+      <input class="voice-input" id="voiceTextInput" type="text" placeholder="اكتب أو الصق أي نص ليقرأه مِحْوَر بصوت واضح..." />
+      <button class="btn-soft" id="btnSpeakToggle" onclick="toggleSpeakInput()">نطق</button>
+    </div>
+  </section>
+
+  <!-- Live Privacy & AdBlock Dashboard -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7FB69E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L4 6.5V11.5C4 16.5 7.4 20.8 12 22C16.6 20.8 20 16.5 20 11.5V6.5L12 3Z"/><path d="M9 12.2L11.2 14.4L15.5 10"/></svg>
+        <span>تقرير الخصوصية وحجب الإعلانات</span>
+      </div>
+      <span id="shieldStatusTxt" style="font-size:11px;color:var(--ok);font-weight:700;">نشط</span>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-num" id="statAds">0</div>
+        <div class="stat-lbl">إعلان محجوب</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num ok" id="statTrackers">0</div>
+        <div class="stat-lbl">متتبع محبط</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--text);" id="statMemCount">0</div>
+        <div class="stat-lbl">محفوظ بالذاكرة</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Visits (Persisted in Native Memory) -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4B895" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        <span>الأكثر زيارة مؤخراً</span>
+      </div>
+      <button class="panel-link" onclick="clearHistory()">مسح السجل</button>
+    </div>
+    <div class="recent-wrap" id="recentWrap"></div>
+  </section>
+</main>
+
+<!-- Crisp One UI 7 Bottom Dock -->
+<nav class="bottom-dock">
+  <button class="dock-btn active" onclick="window.scrollTo(0,0)">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3L21 10.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+    <span>الرئيسية</span>
   </button>
+  <button class="dock-btn" onclick="openModal('memoryModal')">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+    <span>الذاكرة</span>
+  </button>
+  <button class="dock-btn" onclick="openExternal('https://m.youtube.com')">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>
+    <span>فيديو</span>
+  </button>
+  <button class="dock-btn" onclick="startVoiceSearch()">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+    <span>صوتي</span>
+  </button>
+  <button class="dock-btn" onclick="openTabsSheet()">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+    <span id="dockTabsLabel">التبويبات</span>
+  </button>
+</nav>
 
-  <div class="browser-shell" id="browserShell">
-    <!-- Top (or Bottom) Chrome -->
-    <header class="top-chrome" id="topChrome">
-      <div class="tab-strip" id="tabStripRow">
-        <div class="flex items-center gap-2 pl-2 ml-1 border-l border-[var(--border)] shrink-0">
-          <svg width="22" height="22" viewBox="0 0 28 28" fill="none" aria-label="شعار محور">
-            <rect width="28" height="28" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
-            <circle cx="14" cy="14" r="5.2" stroke="var(--accent)" stroke-width="1.7"/>
-            <circle cx="14" cy="14" r="1.8" fill="var(--accent)"/>
-            <path d="M14 4.5V7.5M14 20.5V23.5M4.5 14H7.5M20.5 14H23.5" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round"/>
-          </svg>
-          <span class="text-xs font-bold tracking-wide">مِحْوَر</span>
+<!-- Memory Vault Modal -->
+<div class="modal-bg" id="memoryModal" onclick="if(event.target===this)closeModal('memoryModal')">
+  <div class="modal-sheet">
+    <div class="panel-head">
+      <div class="panel-title">الذاكرة الشخصية المحفوظة</div>
+      <button class="panel-link" onclick="closeModal('memoryModal')">إغلاق</button>
+    </div>
+    <input class="field" id="memNoteInput" type="text" placeholder="اكتب ملاحظة أو رابطاً لحفظه في ذاكرة مِحْوَر..." />
+    <button class="btn-go" style="width:100%;margin-bottom:14px;" onclick="addMemoryNote()">حفظ في الذاكرة</button>
+    <div class="list-stack" id="memoryList"></div>
+  </div>
+</div>
+
+<!-- Add Site Modal -->
+<div class="modal-bg" id="addSiteModal" onclick="if(event.target===this)closeModal('addSiteModal')">
+  <div class="modal-sheet">
+    <div class="panel-head">
+      <div class="panel-title">إضافة موقع للوصول السريع</div>
+      <button class="panel-link" onclick="closeModal('addSiteModal')">إغلاق</button>
+    </div>
+    <input class="field" id="newSiteName" type="text" placeholder="اسم الموقع (مثال: أنمي سلاير أو حراج)" />
+    <input class="field" id="newSiteUrl" type="url" placeholder="الرابط (مثال: https://example.com)" />
+    <button class="btn-go" style="width:100%;" onclick="addCustomSite()">إضافة وحفظ</button>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+(function(){
+  const HAS_NATIVE = typeof window.MihwarNative !== 'undefined';
+
+  // Crisp SVG Repo-style icon map (24x24, 2px stroke)
+  const ICONS = {
+    google: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>',
+    youtube: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>',
+    code: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+    globe: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>',
+    download: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><polyline points="7.5 11.5 12 16 16.5 11.5"/><line x1="4" y1="19" x2="20" y2="19"/></svg>',
+    music: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    image: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><polyline points="21 16 15 10 5 20"/></svg>',
+    book: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    cloud: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>',
+    chat: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>'
+  };
+
+  function memSave(key, obj) {
+    const str = JSON.stringify(obj);
+    try { localStorage.setItem('mihwar_' + key, str); } catch(e){}
+    if (HAS_NATIVE) { try { window.MihwarNative.saveMemory(key, str); } catch(e){} }
+  }
+  function memLoad(key, fallback) {
+    try {
+      if (HAS_NATIVE) {
+        const v = window.MihwarNative.loadMemory(key);
+        if (v) return JSON.parse(v);
+      }
+      const ls = localStorage.getItem('mihwar_' + key);
+      if (ls) return JSON.parse(ls);
+    } catch(e){}
+    return fallback;
+  }
+
+  const ENGINES = [
+    { id: 'google', name: 'جوجل', url: 'https://www.google.com/search?q=' },
+    { id: 'youtube', name: 'يوتيوب', url: 'https://m.youtube.com/results?search_query=' },
+    { id: 'wiki', name: 'ويكيبيديا', url: 'https://ar.wikipedia.org/w/index.php?search=' },
+    { id: 'github', name: 'GitHub', url: 'https://github.com/search?q=' },
+    { id: 'svgrepo', name: 'SVG Repo', url: 'https://www.svgrepo.com/vectors/' }
+  ];
+
+  const DEFAULT_SITES = {
+    personal: [
+      { name: 'يوتيوب', sub: 'بدون إعلانات + خلفية', url: 'https://m.youtube.com', icon: 'youtube' },
+      { name: 'إكس (X)', sub: 'الأخبار والترند', url: 'https://x.com', icon: 'chat' },
+      { name: 'واتساب ويب', sub: 'المحادثات', url: 'https://web.whatsapp.com', icon: 'chat' },
+      { name: 'ويكيبيديا', sub: 'الموسوعة الحرة', url: 'https://ar.wikipedia.org', icon: 'book' },
+      { name: 'أبشر', sub: 'الخدمات الحكومية', url: 'https://www.absher.sa', icon: 'globe' },
+      { name: 'ترجمة جوجل', sub: 'ترجمة فورية', url: 'https://translate.google.com', icon: 'globe' }
+    ],
+    dev: [
+      { name: 'GitHub', sub: 'المستودعات والأكواد', url: 'https://github.com', icon: 'code' },
+      { name: 'Netlify Drop', sub: 'نشر المواقع فوراً', url: 'https://app.netlify.com/drop', icon: 'cloud' },
+      { name: 'SVG Repo', sub: 'أيقونات مجانية', url: 'https://www.svgrepo.com', icon: 'image' },
+      { name: 'CodePen', sub: 'تجربة الواجهات', url: 'https://codepen.io', icon: 'code' },
+      { name: 'MDN Docs', sub: 'توثيق الويب', url: 'https://developer.mozilla.org', icon: 'book' },
+      { name: 'Can I Use', sub: 'توافق المتصفحات', url: 'https://caniuse.com', icon: 'globe' }
+    ],
+    media: [
+      { name: 'Seal APK', sub: 'تحميل يوتيوب وتيك توك', url: 'https://github.com/JunkFood02/Seal/releases', icon: 'download' },
+      { name: 'ويكيميديا HD', sub: 'صور ومقاطع حرة', url: 'https://commons.wikimedia.org', icon: 'image' },
+      { name: 'Archive.org', sub: 'المكتبة والأرشيف', url: 'https://archive.org', icon: 'book' },
+      { name: 'Freesound', sub: 'مؤثرات صوتية', url: 'https://freesound.org', icon: 'music' },
+      { name: 'Pexels', sub: 'صور وفيديو مجاني', url: 'https://www.pexels.com', icon: 'image' },
+      { name: 'Unsplash', sub: 'خلفيات عالية الدقة', url: 'https://unsplash.com', icon: 'image' }
+    ]
+  };
+
+  let state = {
+    engine: memLoad('engine', 'google'),
+    cat: memLoad('cat', 'personal'),
+    theme: memLoad('theme', 'dark'),
+    adblock: memLoad('adblock', true),
+    voiceRate: memLoad('voiceRate', 1.0),
+    sites: memLoad('sites', DEFAULT_SITES),
+    memory: memLoad('memory_items', [
+      { id: 1, text: 'مرحباً زيدان — هذه ذاكرة مِحْوَر الدائمة لحفظ ملاحظاتك وروابطك', url: '' }
+    ]),
+    recent: memLoad('recent', [
+      { title: 'YouTube', url: 'https://m.youtube.com' },
+      { title: 'GitHub', url: 'https://github.com' },
+      { title: 'SVG Repo', url: 'https://www.svgrepo.com' },
+      { title: 'Netlify Drop', url: 'https://app.netlify.com/drop' }
+    ])
+  };
+
+  let isSpeaking = false;
+
+  function showToast(msg) {
+    const t = document.getElementById('toastBox');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-mode', state.theme);
+  }
+
+  window.toggleTheme = function() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    memSave('theme', state.theme);
+    applyTheme();
+  };
+
+  window.toggleAdBlock = function() {
+    state.adblock = !state.adblock;
+    memSave('adblock', state.adblock);
+    if (HAS_NATIVE) window.MihwarNative.setAdBlockEnabled(state.adblock);
+    document.getElementById('shieldStatusTxt').textContent = state.adblock ? 'نشط' : 'متوقف';
+    document.getElementById('shieldStatusTxt').style.color = state.adblock ? 'var(--ok)' : 'var(--danger)';
+    showToast(state.adblock ? 'تم تفعيل حاجب الإعلانات' : 'تم إيقاف حاجب الإعلانات');
+  };
+
+  window.openExternal = function(url) {
+    if (HAS_NATIVE) {
+      window.MihwarNative.openUrl(url);
+    } else {
+      window.open(url, '_blank');
+    }
+  };
+
+  window.executeSearch = function() {
+    const q = document.getElementById('searchInput').value.trim();
+    if (!q) return;
+    if (/^https?:\/\//i.test(q) || (q.includes('.') && !q.includes(' '))) {
+      openExternal(/^https?:\/\//i.test(q) ? q : 'https://' + q);
+      return;
+    }
+    const eng = ENGINES.find(e => e.id === state.engine) || ENGINES[0];
+    openExternal(eng.url + encodeURIComponent(q));
+  };
+
+  document.getElementById('searchInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') executeSearch();
+  });
+
+  window.startVoiceSearch = function() {
+    if (HAS_NATIVE) {
+      window.MihwarNative.startVoiceSearch();
+    } else {
+      showToast('البحث الصوتي يعمل داخل تطبيق الأندرويد');
+    }
+  };
+
+  window.cycleVoiceRate = function() {
+    const rates = [0.85, 1.0, 1.25, 1.5];
+    const idx = (rates.indexOf(state.voiceRate) + 1) % rates.length;
+    state.voiceRate = rates[idx];
+    memSave('voiceRate', state.voiceRate);
+    document.getElementById('btnRateToggle').textContent = 'السرعة: ' + state.voiceRate + 'x';
+  };
+
+  window.toggleSpeakInput = function() {
+    const text = document.getElementById('voiceTextInput').value.trim();
+    if (isSpeaking) {
+      if (HAS_NATIVE) window.MihwarNative.stopSpeaking();
+      isSpeaking = false;
+      updateSpeakBtn();
+      return;
+    }
+    if (!text) {
+      showToast('اكتب أو الصق نصاً أولاً ليقرأه مِحْوَر');
+      return;
+    }
+    if (HAS_NATIVE) {
+      window.MihwarNative.speak(text, state.voiceRate);
+    } else if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = /[\u0600-\u06FF]/.test(text) ? 'ar-SA' : 'en-US';
+      u.rate = state.voiceRate;
+      window.speechSynthesis.speak(u);
+    }
+  };
+
+  function updateSpeakBtn() {
+    const btn = document.getElementById('btnSpeakToggle');
+    btn.textContent = isSpeaking ? 'إيقاف' : 'نطق';
+    btn.className = isSpeaking ? 'btn-soft danger' : 'btn-soft';
+  }
+
+  window.__onNativeSpeakState = function(speaking) {
+    isSpeaking = !!speaking;
+    updateSpeakBtn();
+  };
+
+  window.__syncNativeStats = function(ads, trackers) {
+    document.getElementById('statAds').textContent = ads;
+    document.getElementById('statTrackers').textContent = trackers;
+  };
+
+  window.__recordNativeVisit = function(title, url) {
+    if (!url || url.startsWith('file:')) return;
+    const cleanTitle = (title || url).replace(/^https?:\/\//, '').slice(0, 26);
+    state.recent = [{ title: cleanTitle, url: url }, ...state.recent.filter(r => r.url !== url)].slice(0, 10);
+    memSave('recent', state.recent);
+    renderRecent();
+  };
+
+  window.__saveQuickMemoryItem = function(title, url) {
+    state.memory.unshift({ id: Date.now(), text: title || url, url: url || '' });
+    memSave('memory_items', state.memory);
+    renderMemory();
+  };
+
+  function renderEngines() {
+    const el = document.getElementById('enginesRow');
+    el.innerHTML = ENGINES.map(e =>
+      `<button class="chip ${e.id === state.engine ? 'active' : ''}" onclick="setEngine('${e.id}')">${e.name}</button>`
+    ).join('');
+  }
+  window.setEngine = function(id) {
+    state.engine = id;
+    memSave('engine', id);
+    renderEngines();
+  };
+
+  const CAT_LABELS = { personal: 'الشخصي', dev: 'الشغل والتطوير', media: 'الوسائط' };
+  function renderCats() {
+    const el = document.getElementById('catTabs');
+    el.innerHTML = Object.keys(CAT_LABELS).map(k =>
+      `<button class="cat-btn ${k === state.cat ? 'active' : ''}" onclick="setCat('${k}')">${CAT_LABELS[k]}</button>`
+    ).join('');
+  }
+  window.setCat = function(k) {
+    state.cat = k;
+    memSave('cat', k);
+    renderCats();
+    renderQuickDial();
+  };
+
+
+  let editSitesMode = false;
+  window.toggleEditSites = function() {
+    editSitesMode = !editSitesMode;
+    const b = document.getElementById('btnEditSites');
+    b.textContent = editSitesMode ? 'تم' : 'تعديل';
+    b.style.color = editSitesMode ? 'var(--danger)' : '';
+    renderQuickDial();
+  };
+  window.removeQuickSite = function(idx, ev) {
+    ev.stopPropagation();
+    state.sites[state.cat].splice(idx, 1);
+    memSave('sites', state.sites);
+    renderQuickDial();
+  };
+  window.__pinSiteToHome = function(title, url) {
+    if (!url) return;
+    if (!state.sites[state.cat]) state.sites[state.cat] = [];
+    const cleanName = (title || url).slice(0, 22);
+    state.sites[state.cat].unshift({ name: cleanName, sub: url.replace(/^https?:\/\//,'').split('/')[0], url: url, icon: 'globe' });
+    memSave('sites', state.sites);
+    renderQuickDial();
+  };
+  window.__syncTabCount = function(cnt) {
+    const lbl = document.getElementById('dockTabsLabel');
+    if (lbl) lbl.textContent = cnt > 0 ? ('التبويبات (' + cnt + ')') : 'التبويبات';
+  };
+  window.openSecretTab = function() {
+    if (HAS_NATIVE && window.MihwarNative.openSecretUrl) {
+      window.MihwarNative.openSecretUrl('https://www.google.com');
+    } else {
+      showToast('التبويب السري يعمل داخل تطبيق الأندرويد');
+    }
+  };
+  window.openTabsSheet = function() {
+    if (HAS_NATIVE && window.MihwarNative.openTabSwitcher) {
+      window.MihwarNative.openTabSwitcher();
+    } else {
+      showToast('إدارة التبويبات تعمل داخل تطبيق الأندرويد');
+    }
+  };
+
+  function renderQuickDial() {
+    const list = state.sites[state.cat] || [];
+    const el = document.getElementById('qdGrid');
+    el.innerHTML = list.map((s, idx) => `
+      <div class="qd-card" onclick="openExternal('${s.url.replace(/'/g, "\\'")}')">
+        <div class="qd-ico">${ICONS[s.icon] || ICONS.globe}</div>
+        <div class="qd-info">
+          <div class="qd-title">${s.name}</div>
+          <div class="qd-sub">${s.sub || s.url.replace(/^https?:\/\//,'')}</div>
         </div>
-        <div id="tabsContainer" class="flex items-center gap-1.5 flex-1 overflow-x-auto"></div>
-        <button class="icon-btn" id="btnNewTab" title="تبويب جديد"><i data-lucide="plus" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="btnTabsGrid" title="إدارة التبويبات والمجموعات"><i data-lucide="layers" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="btnSecretToggle" title="الوضع السري المحمي"><i data-lucide="venetian-mask" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="btnCmdPalette" title="لوحة الأوامر السريعة (Ctrl+K)"><i data-lucide="command" class="w-4 h-4"></i></button>
+        ${editSitesMode ? `<button class="mem-del" onclick="removeQuickSite(${idx}, event)" title="حذف"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
       </div>
+    `).join('');
+  }
 
-      <div class="addr-bar-row">
-        <button class="icon-btn" id="btnHome" title="الرئيسية"><i data-lucide="home" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="btnBack" title="رجوع"><i data-lucide="arrow-right" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="btnRefresh" title="تحديث"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
+  function renderRecent() {
+    const el = document.getElementById('recentWrap');
+    if (!state.recent.length) {
+      el.innerHTML = '<span style="font-size:12px;color:var(--muted);">لا يوجد سجل زيارات بعد</span>';
+      return;
+    }
+    el.innerHTML = state.recent.map(r =>
+      `<button class="recent-pill" onclick="openExternal('${r.url.replace(/'/g, "\\'")}')">${r.title}</button>`
+    ).join('');
+  }
 
-        <div class="omnibox" id="omnibox">
-          <button class="omni-chip" id="btnEngineCycle" title="تبديل محرك البحث">
-            <i data-lucide="search" class="w-3.5 h-3.5 text-[var(--accent)]"></i>
-            <span id="engineLabel">ويكيبيديا</span>
-          </button>
+  window.clearHistory = function() {
+    state.recent = [];
+    memSave('recent', []);
+    renderRecent();
+    showToast('تم مسح السجل');
+  };
 
-          <input id="addrInput" type="text" autocomplete="off" placeholder="ابحث، أو اكتب رابطاً لفتحه داخل مِحْوَر، أو اضغط لمفضلتك..." />
-
-          <button class="icon-btn !w-7 !h-7" id="btnAddrReader" title="وضع القراءة المريح"><i data-lucide="book-open" class="w-3.5 h-3.5"></i></button>
-          <button class="icon-btn !w-7 !h-7" id="btnSaveReadLater" title="حفظ في قائمة القراءة لاحقاً"><i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i></button>
-          <button class="icon-btn !w-7 !h-7" id="btnCopyUrl" title="نسخ الرابط بضغطة واحدة"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
-          <button class="omni-chip" id="btnShieldBadge" title="لوحة الخصوصية وحجب الإعلانات">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[var(--ok)]"></i>
-            <span id="blockedCountTop">0</span>
-          </button>
-
-          <div class="addr-dropdown" id="addrDropdown">
-            <div class="flex items-center justify-between mb-2.5">
-              <span class="text-xs font-semibold text-[var(--text-muted)]">مفضلة شريط العنوان السريعة</span>
-              <div class="flex items-center gap-1.5">
-                <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnAddCurrentFav"><i data-lucide="plus" class="w-3 h-3"></i> إضافة</button>
-                <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnEditFavsMode"><i data-lucide="pencil" class="w-3 h-3"></i> تعديل</button>
-              </div>
-            </div>
-            <div id="addrFavsGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
-          </div>
-        </div>
-
-        <button class="bg-audio-pill" id="bgAudioPill" title="الصوت يعمل في الخلفية">
-          <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
-          <span>تشغيل خلفي</span>
+  function renderMemory() {
+    document.getElementById('statMemCount').textContent = state.memory.length;
+    const el = document.getElementById('memoryList');
+    if (!state.memory.length) {
+      el.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:12px;">الذاكرة فارغة حالياً</div>';
+      return;
+    }
+    el.innerHTML = state.memory.map(m => `
+      <div class="mem-item">
+        <div class="mem-text" onclick="${m.url ? `openExternal('${m.url.replace(/'/g, "\\'")}')` : `speakMemItem('${m.text.replace(/'/g, "\\'")}')`}">${m.text}</div>
+        <button class="mem-del" onclick="deleteMemItem(${m.id})" title="حذف">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
-
-        <button class="icon-btn" id="btnBrowsingAssist" title="مساعد التصفح (تلخيص وترجمة)"><i data-lucide="sparkles" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="btnSplitToggle" title="تقسيم الشاشة للمقارنة"><i data-lucide="columns-2" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="btnQuickMenu" title="القائمة السريعة المخصصة"><i data-lucide="menu" class="w-4 h-4"></i></button>
       </div>
+    `).join('');
+  }
 
-      <div class="bookmarks-bar" id="bookmarksBarRow">
-        <span class="text-[10px] text-[var(--text-muted)] pl-1 shrink-0">الإشارات:</span>
-        <div id="bookmarksBarItems" class="flex items-center gap-1.5"></div>
-        <button class="bm-chip !border-dashed" id="btnAddBookmarkChip"><i data-lucide="plus" class="w-3 h-3"></i> جديد</button>
-      </div>
-    </header>
+  window.speakMemItem = function(txt) {
+    if (HAS_NATIVE) window.MihwarNative.speak(txt, state.voiceRate);
+  };
 
-    <!-- Main Body -->
-    <div class="workspace-body">
-      <aside class="side-rail">
-        <button class="icon-btn active" data-view="home" title="الرئيسية والبحث"><i data-lucide="compass" class="w-4 h-4"></i></button>
-        <button class="icon-btn" data-view="web" title="التصفح المباشر داخل المتصفح"><i data-lucide="globe" class="w-4 h-4"></i></button>
-        <button class="icon-btn" data-view="reader" title="القارئ الذكي والتلخيص"><i data-lucide="book-open-text" class="w-4 h-4"></i></button>
-        <button class="icon-btn" data-view="video" title="مساعد الفيديو بالإيماءات والترجمة"><i data-lucide="play-circle" class="w-4 h-4"></i></button>
-        <button class="icon-btn" data-view="media" title="التنزيلات عالية الجودة والسجل"><i data-lucide="download" class="w-4 h-4"></i></button>
-        <div class="w-6 h-px bg-[var(--border)] my-0.5"></div>
-        <button class="icon-btn" id="railLibrary" title="السجل وقائمة القراءة والاقتباسات"><i data-lucide="library" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="railAddons" title="الإضافات (Add-ons)"><i data-lucide="puzzle" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="railPrivacy" title="لوحة الخصوصية والحجب"><i data-lucide="shield" class="w-4 h-4"></i></button>
-        <button class="icon-btn" id="railSettings" title="الإعدادات والمختبر والمزامنة"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i></button>
-        <div class="mt-auto flex flex-col gap-1.5">
-          <button class="icon-btn" id="btnEnterFullscreen" title="وضع ملء الشاشة"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
-          <button class="icon-btn" id="btnDayNight" title="الوضع النهاري / الليلي"><i data-lucide="sun" class="w-4 h-4"></i></button>
-        </div>
-      </aside>
+  window.addMemoryNote = function() {
+    const inp = document.getElementById('memNoteInput');
+    const val = inp.value.trim();
+    if (!val) return;
+    const isUrl = /^https?:\/\//i.test(val);
+    state.memory.unshift({ id: Date.now(), text: val, url: isUrl ? val : '' });
+    memSave('memory_items', state.memory);
+    inp.value = '';
+    renderMemory();
+    showToast('تم الحفظ في ذاكرة مِحْوَر الدائمة');
+  };
 
-      <main class="main-viewport" id="mainViewport">
-        <div class="find-bar" id="findBar">
-          <i data-lucide="search" class="w-4 h-4 text-[var(--accent)]"></i>
-          <input id="findInput" type="text" placeholder="البحث داخل الصفحة..." class="flex-1 bg-transparent outline-none text-xs text-[var(--text)]" />
-          <span id="findCounter" class="text-[11px] text-[var(--text-muted)]">0 / 0</span>
-          <button class="icon-btn !w-7 !h-7" id="btnFindPrev"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
-          <button class="icon-btn !w-7 !h-7" id="btnFindNext"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
-          <button class="icon-btn !w-7 !h-7" id="btnFindClose"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-        </div>
+  window.deleteMemItem = function(id) {
+    state.memory = state.memory.filter(m => m.id !== id);
+    memSave('memory_items', state.memory);
+    renderMemory();
+  };
 
-        <div id="zoomStage" class="min-h-full">
-          <!-- VIEW 1: HOME -->
-          <section id="viewHome" class="max-w-4xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
-            <div class="flex flex-col items-center text-center mb-6">
-              <div id="secretBanner" class="hidden mb-3 px-3 py-1 rounded-full text-xs bg-[var(--secret-soft)] text-[var(--accent)] border border-[var(--border-strong)] items-center gap-1.5">
-                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                <span>الوضع السري المعزول — لا يُحفظ السجل وتُمسح تبويباته عند الخروج</span>
-              </div>
-              <div id="homeClock" class="text-5xl sm:text-6xl font-light tracking-tight mb-1.5">--:--</div>
-              <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-                <span id="homeDate">--</span>
-                <span>•</span>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text)]">
-                  <i data-lucide="cloud-sun" class="w-3.5 h-3.5 text-[var(--accent)]"></i>
-                  <span id="weatherText">الرياض • جاري التحديث...</span>
-                </span>
-              </div>
-            </div>
+  window.addCustomSite = function() {
+    const name = document.getElementById('newSiteName').value.trim();
+    let url = document.getElementById('newSiteUrl').value.trim();
+    if (!name || !url) { showToast('أدخل الاسم والرابط'); return; }
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if (!state.sites[state.cat]) state.sites[state.cat] = [];
+    state.sites[state.cat].push({ name, sub: url.replace(/^https?:\/\//,'').split('/')[0], url, icon: 'globe' });
+    memSave('sites', state.sites);
+    document.getElementById('newSiteName').value = '';
+    document.getElementById('newSiteUrl').value = '';
+    closeModal('addSiteModal');
+    renderQuickDial();
+    showToast('تمت إضافة الموقع وحفظه');
+  };
 
-            <div class="max-w-2xl mx-auto mb-6">
-              <form id="homeSearchForm" class="card p-2 flex items-center gap-2 focus-within:border-[var(--accent)]">
-                <i data-lucide="search" class="w-4 h-4 mr-2 text-[var(--text-muted)] shrink-0"></i>
-                <input id="homeSearchInput" type="text" placeholder="ابحث في ويكيبيديا، جوجل، يوتيوب، أو اكتب رابط موقع لفتحه هنا..." class="flex-1 bg-transparent outline-none text-sm py-2 text-[var(--text)]" />
-                <button type="submit" class="btn-primary !py-2 !px-4">بحث</button>
-              </form>
-              <div class="flex flex-wrap items-center justify-center gap-1.5 mt-3" id="searchEnginePills"></div>
-            </div>
+  window.openModal = function(id) {
+    document.getElementById(id).classList.add('open');
+    if (id === 'memoryModal') renderMemory();
+  };
 
-            <div id="searchResultsBox" class="hidden mb-7">
-              <div class="flex items-center justify-between mb-3">
-                <h2 class="text-sm font-semibold flex items-center gap-2">
-                  <i data-lucide="sparkles" class="w-4 h-4 text-[var(--accent)]"></i>
-                  <span id="searchResultsTitle">نتائج البحث</span>
-                </h2>
-                <button id="btnClearResults" class="btn-ghost !py-1 !px-2.5 !text-xs">إغلاق النتائج</button>
-              </div>
-              <div id="searchResultsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-            </div>
+  window.openPermsManager = function() {
+    if (HAS_NATIVE && window.MihwarNative.openPermissionsDialog) {
+      window.MihwarNative.openPermissionsDialog();
+    } else {
+      showToast('إدارة الصلاحيات والإشعارات تعمل داخل تطبيق الأندرويد');
+    }
+  };
+  window.__closeActiveModalIfOpen = function() {
+    const open = document.querySelector('.modal-bg.open');
+    if (open) { open.classList.remove('open'); return true; }
+    return false;
+  };
 
-            <div id="quickAccessSection" class="mb-6">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div class="flex items-center gap-1.5" id="spaceTabs"></div>
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[11px] text-[var(--text-muted)] hidden sm:inline">زر أيمن على أي موقع لخيارات الفتح</span>
-                  <button id="btnAddSiteModal" class="btn-ghost !py-1.5 !px-3 !text-xs"><i data-lucide="plus" class="w-3.5 h-3.5"></i> إضافة موقع</button>
-                </div>
-              </div>
-              <div id="quickAccessGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3"></div>
-            </div>
+  window.closeModal = function(id) {
+    document.getElementById(id).classList.remove('open');
+  };
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="homeWidgetsRow">
-              <div class="card p-4">
-                <div class="flex items-center justify-between mb-3">
-                  <div class="flex items-center gap-2">
-                    <i data-lucide="shield-check" class="w-4 h-4 text-[var(--ok)]"></i>
-                    <span class="text-xs font-semibold">تقرير الخصوصية الذكي</span>
-                  </div>
-                  <button id="btnOpenPrivacyFromHome" class="text-[11px] text-[var(--accent)] hover:underline">لوحة التحكم</button>
-                </div>
-                <div class="grid grid-cols-3 gap-2 text-center">
-                  <div class="p-2.5 rounded-xl bg-[var(--bg-elev)] border border-[var(--border)]">
-                    <div id="statAdsBlocked" class="text-lg font-bold text-[var(--accent)]">0</div>
-                    <div class="text-[11px] text-[var(--text-muted)]">إعلان محجوب</div>
-                  </div>
-                  <div class="p-2.5 rounded-xl bg-[var(--bg-elev)] border border-[var(--border)]">
-                    <div id="statTrackersBlocked" class="text-lg font-bold text-[var(--ok)]">0</div>
-                    <div class="text-[11px] text-[var(--text-muted)]">متتبع مُحبط</div>
-                  </div>
-                  <div class="p-2.5 rounded-xl bg-[var(--bg-elev)] border border-[var(--border)]">
-                    <div id="statRulesCount" class="text-lg font-bold">24</div>
-                    <div class="text-[11px] text-[var(--text-muted)]">قاعدة نشطة</div>
-                  </div>
-                </div>
-              </div>
+  function updateClock() {
+    const now = new Date();
+    const h = now.getHours();
+    const m = String(now.getMinutes()).padStart(2, '0');
+    const h12 = h % 12 || 12;
+    const ampm = h >= 12 ? 'م' : 'ص';
+    document.getElementById('clockText').textContent = `${String(h12).padStart(2,'0')}:${m} ${ampm}`;
+    try {
+      document.getElementById('dateText').textContent = now.toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' });
+    } catch(e){}
+  }
 
-              <div class="card p-4">
-                <div class="flex items-center justify-between mb-3">
-                  <div class="flex items-center gap-2">
-                    <i data-lucide="history" class="w-4 h-4 text-[var(--accent)]"></i>
-                    <span class="text-xs font-semibold">الأكثر زيارة مؤخراً</span>
-                  </div>
-                  <button id="btnOpenLibraryFromHome" class="text-[11px] text-[var(--accent)] hover:underline">السجل الكامل</button>
-                </div>
-                <div id="mostVisitedList" class="flex flex-wrap gap-2"></div>
-              </div>
-            </div>
-          </section>
-
-          <!-- VIEW 2: LIVE IN-BROWSER WEB VIEWPORT -->
-          <section id="viewWeb" class="hidden web-frame-wrap">
-            <div class="px-3 py-2 bg-[var(--bg-elev)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-2 min-w-0">
-                <i data-lucide="lock" class="w-3.5 h-3.5 text-[var(--ok)] shrink-0"></i>
-                <span id="liveWebUrlLabel" class="truncate text-[var(--text-muted)]">https://ar.m.wikipedia.org</span>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btnWebQuickWiki" class="btn-ghost !py-1 !px-2 !text-[11px]">ويكيبيديا</button>
-                <button id="btnWebQuickMap" class="btn-ghost !py-1 !px-2 !text-[11px]">خريطة الرياض</button>
-                <button id="btnWebQuickArchive" class="btn-ghost !py-1 !px-2 !text-[11px]">Archive.org</button>
-                <a id="btnWebOpenExternal" href="https://ar.m.wikipedia.org" target="_blank" rel="noopener" class="btn-primary !py-1 !px-2.5 !text-[11px]">
-                  <i data-lucide="external-link" class="w-3 h-3"></i> فتح بنافذة مستقلة
-                </a>
-              </div>
-            </div>
-            <iframe id="liveWebFrame" src="about:blank" sandbox="allow-same-origin allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
-            <div class="px-3 py-1.5 bg-[var(--bg-elev)] border-t border-[var(--border)] text-[11px] text-[var(--text-muted)] flex items-center justify-between">
-              <span>بعض المواقع (مثل جوجل ويوتيوب) تمنع العرض المدمج أمنياً؛ استخدم زر "فتح بنافذة مستقلة" عند ظهور شاشة فارغة.</span>
-            </div>
-          </section>
-
-          <!-- VIEW 3: CLEAN READER MODE PRO (AR/EN + TOC + HIGHLIGHTS + EXPORT + TTS) -->
-          <section id="viewReader" class="hidden max-w-4xl mx-auto px-4 sm:px-6 py-7">
-            <div class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <i data-lucide="book-open-text" class="w-4 h-4 text-[var(--accent)]"></i>
-                <span class="text-sm font-semibold">القارئ الذكي</span>
-                <span id="readingTimeBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elev)] border border-[var(--border)] text-[var(--text-muted)]">1 د قراءة</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnReaderLangToggle" title="تبديل لغة ويكيبيديا">AR / EN</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnReaderSummarize"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-[var(--accent)]"></i> تلخيص</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnReaderTranslate"><i data-lucide="languages" class="w-3.5 h-3.5 text-[var(--accent)]"></i> ترجمة</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnReaderSpeak"><i data-lucide="volume-2" class="w-3.5 h-3.5 text-[var(--accent)]"></i> استماع</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnReaderExportHtml" title="حفظ المقال كملف قراءة بدون إنترنت"><i data-lucide="file-down" class="w-3.5 h-3.5"></i> حفظ</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnReaderFind"><i data-lucide="search" class="w-3.5 h-3.5"></i></button>
-                <button class="btn-ghost !py-1.5 !px-2" id="btnFontMinus">أ-</button>
-                <button class="btn-ghost !py-1.5 !px-2" id="btnFontPlus">أ+</button>
-              </div>
-            </div>
-
-            <div class="flex gap-2 mb-4">
-              <input id="readerQueryIn" type="text" placeholder="اكتب عنوان مقال في ويكيبيديا (مثل: الذكاء الاصطناعي، الرياض، سامسونج)..." class="flex-1 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]" />
-              <button id="btnReaderFetch" class="btn-primary">فتح المقال</button>
-            </div>
-
-            <div id="readerAssistBox" class="hidden card p-4 mb-4 border-[var(--accent)] bg-[var(--accent-soft)]">
-              <div class="flex items-center justify-between mb-2">
-                <span id="readerAssistTitle" class="text-xs font-bold text-[var(--accent)] flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> ملخص ذكي</span>
-                <button id="btnCloseAssistBox" class="icon-btn !w-6 !h-6"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-              </div>
-              <div id="readerAssistContent" class="text-xs leading-relaxed space-y-1.5"></div>
-            </div>
-
-            <article id="readerArticle" class="card p-6 sm:p-8 leading-loose text-[15px] select-text">
-              <h1 class="text-2xl font-bold mb-3">القارئ الذكي المتكامل في مِحْوَر</h1>
-              <p class="text-[var(--text-muted)] mb-4">تجربة قراءة صافية بلا إعلانات مع أدوات مساعد التصفح، القراءة الصوتية، حفظ الاقتباسات، وحفظ المقال لقراءته لاحقاً بدون إنترنت.</p>
-              <p class="mb-3">اكتب أي موضوع في الأعلى لجلب المقال من ويكيبيديا (بالعربية أو الإنجليزية عبر زر AR/EN)، أو ظلّل أي عبارة هنا لتظهر لك القائمة العائمة السريعة (بحث ويب، تلخيص، ترجمة، حفظ اقتباس، استماع، نسخ).</p>
-            </article>
-          </section>
-
-          <!-- VIEW 4: SAMSUNG VIDEO ASSISTANT PRO (SUBTITLES + EQ + RESUME + GESTURES) -->
-          <section id="viewVideo" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h2 class="text-base font-bold flex items-center gap-2">
-                  <i data-lucide="play-circle" class="w-5 h-5 text-[var(--accent)]"></i>
-                  مساعد الفيديو الفائق (Video Assistant Pro)
-                </h2>
-                <p class="text-xs text-[var(--text-muted)] mt-0.5">إيماءات ±10ث والسطوع والصوت • تحميل ملفات ترجمة SRT/VTT • معادل صوت EQ • حفظ موضع المشاهدة • تشغيل خلفي</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <label class="btn-primary cursor-pointer !py-2 !px-3.5 !text-xs">
-                  <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> فتح فيديو
-                  <input id="videoFileInput" type="file" accept="video/*,audio/*" class="hidden" />
-                </label>
-                <label class="btn-ghost cursor-pointer !py-2 !px-3 !text-xs">
-                  <i data-lucide="subtitles" class="w-3.5 h-3.5 text-[var(--accent)]"></i> إضافة ترجمة SRT/VTT
-                  <input id="subtitleFileInput" type="file" accept=".vtt,.srt" class="hidden" />
-                </label>
-                <button id="btnBgPlayToggle" class="btn-ghost !py-2 !px-3 !text-xs">
-                  <i data-lucide="headphones" class="w-3.5 h-3.5 text-[var(--accent)]"></i>
-                  <span>خلفي: <strong id="bgPlayStateTxt">مفعّل</strong></span>
-                </button>
-              </div>
-            </div>
-
-            <div class="flex gap-2 mb-4">
-              <input id="videoUrlInput" type="url" placeholder="أو الصق رابط فيديو مباشر (.mp4 / .webm) أو ملف صوتي..." class="flex-1 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[var(--accent)]" />
-              <button id="btnLoadVideoUrl" class="btn-ghost">تشغيل</button>
-              <button id="btnLoadSampleVideo" class="btn-ghost">فيديو تجريبي</button>
-            </div>
-
-            <div id="videoStage" class="relative rounded-2xl overflow-hidden bg-black border border-[var(--border-strong)] aspect-video select-none">
-              <video id="cinemaVideo" class="w-full h-full object-contain transition-all" playsinline controls crossorigin="anonymous"></video>
-              <div id="gestureHud" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200">
-                <div class="px-5 py-2.5 rounded-2xl bg-black/75 border border-white/15 text-white text-sm font-semibold">
-                  <span id="gestureHudText">+10 ثوانٍ</span>
-                </div>
-              </div>
-              <div id="zoneRight" class="absolute top-0 right-0 w-1/3 h-4/5 cursor-pointer" title="نقر مزدوج +10ث / سحب للسطوع"></div>
-              <div id="zoneLeft" class="absolute top-0 left-0 w-1/3 h-4/5 cursor-pointer" title="نقر مزدوج -10ث / سحب للصوت"></div>
-              <div id="videoTouchLockOverlay" class="hidden absolute inset-0 bg-black/15 z-20 flex items-start justify-end p-3">
-                <button id="btnUnlockVideoTouch" class="btn-primary !py-1.5 !px-3 !text-xs shadow-xl">
-                  <i data-lucide="lock-open" class="w-3.5 h-3.5"></i> فتح قفل الشاشة
-                </button>
-              </div>
-            </div>
-
-            <div class="card p-3 mt-3 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnSkipBack">-10ث</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnSkipFwd">+10ث</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnSpeedCycle">السرعة: 1x</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnFitCycle">المقاس: احتواء</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnEqCycle">الصوت: متوازن</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnLoopAB">تكرار A-B</button>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnLockVideoTouch"><i data-lucide="lock" class="w-3.5 h-3.5"></i> قفل</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnCaptureFrame"><i data-lucide="camera" class="w-3.5 h-3.5"></i> لقطة</button>
-                <button class="btn-ghost !py-1.5 !px-2.5" id="btnPipMode"><i data-lucide="picture-in-picture-2" class="w-3.5 h-3.5"></i> عائم PiP</button>
-              </div>
-            </div>
-          </section>
-
-          <!-- VIEW 5: HIGH-QUALITY MEDIA DOWNLOAD VAULT -->
-          <section id="viewMedia" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h2 class="text-base font-bold flex items-center gap-2">
-                  <i data-lucide="download" class="w-5 h-5 text-[var(--accent)]"></i>
-                  مركز التنزيلات عالية الجودة
-                </h2>
-                <p class="text-xs text-[var(--text-muted)] mt-0.5">صور HD أصلية من ويكيميديا ومقاطع صوتية وسجل تنزيلاتك</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <a href="https://github.com/JunkFood02/Seal/releases" target="_blank" rel="noopener" class="btn-ghost !text-xs">
-                  <i data-lucide="smartphone" class="w-3.5 h-3.5 text-[var(--accent)]"></i> Seal ليوتيوب وتيك توك
-                </a>
-                <button id="btnToggleDownloadsLog" class="btn-ghost !text-xs">
-                  <i data-lucide="history" class="w-3.5 h-3.5"></i> السجل (<span id="dlLogCount">0</span>)
-                </button>
-              </div>
-            </div>
-
-            <div id="downloadsLogBox" class="hidden card p-4 mb-5">
-              <div class="flex items-center justify-between mb-2.5">
-                <span class="text-xs font-bold text-[var(--accent)]">سجل التنزيلات الأخيرة</span>
-                <button id="btnClearDownloadsLog" class="text-[11px] text-[var(--danger)] hover:underline">مسح السجل</button>
-              </div>
-              <div id="downloadsLogList" class="space-y-2 text-xs text-[var(--text-muted)]">لا توجد تنزيلات مسجلة بعد.</div>
-            </div>
-
-            <div class="card p-3 mb-5 flex flex-wrap gap-2">
-              <input id="mediaSearchIn" type="text" placeholder="ابحث عن صور HD أو مقاطع صوتية (مثل: Riyadh skyline, Desert night, Oud)..." class="flex-1 min-w-[200px] bg-transparent outline-none px-2 text-sm text-[var(--text)]" />
-              <select id="mediaTypeSel" class="bg-[var(--bg-elev)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none">
-                <option value="image">صور أصلية HD (ويكيميديا)</option>
-                <option value="audio">مقاطع صوتية (iTunes / مفتوحة)</option>
-              </select>
-              <button id="btnMediaSearch" class="btn-primary">بحث وتحميل</button>
-            </div>
-
-            <div id="mediaResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              <div class="col-span-full text-center py-12 text-xs text-[var(--text-muted)]">
-                ابحث عن أي موضوع لجلب الصور الأصلية بأعلى دقة أو المقاطع الصوتية مع حفظها في سجل تنزيلاتك.
-              </div>
-            </div>
-          </section>
-
-          <!-- VIEW 6: SPLIT-SCREEN MULTI-WINDOW -->
-          <section id="viewSplit" class="hidden">
-            <div class="split-grid">
-              <div class="card p-3.5 flex flex-col min-h-[380px]">
-                <div class="flex items-center gap-2 mb-2.5">
-                  <span class="text-xs font-bold text-[var(--accent)]">اليمين</span>
-                  <input id="splitInputA" type="text" placeholder="اكتب موضوعاً أو رابطاً للمقارنة..." class="flex-1 bg-[var(--bg-elev)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs outline-none" />
-                  <button id="btnSplitLoadA" class="btn-ghost !py-1.5 !px-2.5">فتح</button>
-                </div>
-                <div id="splitBodyA" class="flex-1 overflow-y-auto text-xs leading-relaxed text-[var(--text-muted)] p-3 rounded-xl bg-[var(--bg-elev)] border border-[var(--border)]">
-                  اكتب موضوع ويكيبيديا أو رابط https:// للمقارنة جنباً إلى جنب.
-                </div>
-              </div>
-              <div class="card p-3.5 flex flex-col min-h-[380px]">
-                <div class="flex items-center gap-2 mb-2.5">
-                  <span class="text-xs font-bold text-[var(--accent)]">اليسار</span>
-                  <input id="splitInputB" type="text" placeholder="الموضوع أو الرابط الثاني..." class="flex-1 bg-[var(--bg-elev)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs outline-none" />
-                  <button id="btnSplitLoadB" class="btn-ghost !py-1.5 !px-2.5">فتح</button>
-                </div>
-                <div id="splitBodyB" class="flex-1 overflow-y-auto text-xs leading-relaxed text-[var(--text-muted)] p-3 rounded-xl bg-[var(--bg-elev)] border border-[var(--border)]">
-                  افتح الصفحة الثانية هنا للمقارنة السريعة في نفس الشاشة.
-                </div>
-              </div>
-            </div>
-          </section>
-        </div>
-      </main>
-    </div>
-
-    <!-- Mobile Samsung One UI Bottom Dock (< 640px) -->
-    <nav class="mobile-dock" id="mobileDock">
-      <button class="icon-btn" id="mobHome" title="الرئيسية"><i data-lucide="home" class="w-5 h-5"></i></button>
-      <button class="icon-btn" id="mobReader" title="القارئ"><i data-lucide="book-open-text" class="w-5 h-5"></i></button>
-      <button class="icon-btn" id="mobVideo" title="الفيديو"><i data-lucide="play-circle" class="w-5 h-5"></i></button>
-      <button class="icon-btn" id="mobTabs" title="التبويبات">
-        <span id="mobTabCount" class="w-5 h-5 rounded-md border-2 border-current text-[11px] font-bold flex items-center justify-center">1</span>
-      </button>
-      <button class="icon-btn" id="mobMenu" title="القائمة"><i data-lucide="menu" class="w-5 h-5"></i></button>
-    </nav>
-  </div>
-
-  <!-- Floating Scroll Buttons -->
-  <div class="scroll-fab" id="scrollFab">
-    <button class="icon-btn bg-[var(--bg-card)] !border-[var(--border-strong)] shadow-lg" id="btnScrollTop" title="للأعلى"><i data-lucide="arrow-up" class="w-4 h-4"></i></button>
-    <button class="icon-btn bg-[var(--bg-card)] !border-[var(--border-strong)] shadow-lg" id="btnScrollBottom" title="للأسفل"><i data-lucide="arrow-down" class="w-4 h-4"></i></button>
-  </div>
-
-  <!-- Highlight Text Floating Popup -->
-  <div class="selection-popup" id="selectionPopup">
-    <button class="btn-ghost !border-0 !py-1 !px-2 !text-[11px]" id="selSearch"><i data-lucide="search" class="w-3 h-3 text-[var(--accent)]"></i> بحث ويب</button>
-    <button class="btn-ghost !border-0 !py-1 !px-2 !text-[11px]" id="selSummarize"><i data-lucide="sparkles" class="w-3 h-3 text-[var(--accent)]"></i> تلخيص</button>
-    <button class="btn-ghost !border-0 !py-1 !px-2 !text-[11px]" id="selTranslate"><i data-lucide="languages" class="w-3 h-3 text-[var(--accent)]"></i> ترجمة</button>
-    <button class="btn-ghost !border-0 !py-1 !px-2 !text-[11px]" id="selHighlight"><i data-lucide="highlighter" class="w-3 h-3 text-[var(--accent)]"></i> حفظ اقتباس</button>
-    <button class="btn-ghost !border-0 !py-1 !px-2 !text-[11px]" id="selSpeak"><i data-lucide="volume-2" class="w-3 h-3 text-[var(--accent)]"></i> استماع</button>
-    <button class="btn-ghost !border-0 !py-1 !px-2 !text-[11px]" id="selCopy"><i data-lucide="copy" class="w-3 h-3"></i> نسخ</button>
-  </div>
-
-  <!-- Link Right-Click Context Menu -->
-  <div class="context-menu" id="linkContextMenu">
-    <button class="btn-ghost !border-0 !justify-start !text-xs !py-2" id="ctxOpenInMihwar"><i data-lucide="globe" class="w-3.5 h-3.5 text-[var(--accent)]"></i> فتح داخل مِحْوَر</button>
-    <button class="btn-ghost !border-0 !justify-start !text-xs !py-2" id="ctxOpenNewTab"><i data-lucide="external-link" class="w-3.5 h-3.5 text-[var(--accent)]"></i> فتح في نافذة مستقلة</button>
-    <button class="btn-ghost !border-0 !justify-start !text-xs !py-2" id="ctxOpenSplit"><i data-lucide="columns-2" class="w-3.5 h-3.5 text-[var(--accent)]"></i> مقارنة بتقسيم الشاشة</button>
-    <button class="btn-ghost !border-0 !justify-start !text-xs !py-2" id="ctxAddBookmark"><i data-lucide="bookmark-plus" class="w-3.5 h-3.5 text-[var(--accent)]"></i> إضافة لشريط الإشارات</button>
-    <button class="btn-ghost !border-0 !justify-start !text-xs !py-2" id="ctxCopyLink"><i data-lucide="copy" class="w-3.5 h-3.5"></i> نسخ الرابط</button>
-  </div>
-
-  <!-- MODAL 1: QUICK MENU -->
-  <div class="drawer-backdrop" id="quickMenuModal">
-    <div class="sheet-panel">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <i data-lucide="layout-grid" class="w-4 h-4 text-[var(--accent)]"></i>
-          <h3 class="text-sm font-bold">القائمة السريعة</h3>
-        </div>
-        <div class="flex items-center gap-2">
-          <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnCustomizeMenuToggle"><i data-lucide="sliders" class="w-3 h-3"></i> تخصيص</button>
-          <button class="icon-btn !w-8 !h-8" data-close="quickMenuModal"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-      </div>
-      <div class="card p-3 mb-4 flex items-center justify-between">
-        <span class="text-xs font-medium">تكبير هذا التبويب فقط</span>
-        <div class="flex items-center gap-2">
-          <button class="icon-btn !w-7 !h-7" id="btnZoomOut"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
-          <span id="zoomLabel" class="text-xs font-bold w-11 text-center">100%</span>
-          <button class="icon-btn !w-7 !h-7" id="btnZoomIn"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
-          <button class="btn-ghost !py-1 !px-2 !text-[11px]" id="btnZoomReset">إعادة</button>
-        </div>
-      </div>
-      <div id="quickMenuGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
-      <div id="customizeHint" class="hidden mt-3 text-[11px] text-[var(--accent)] text-center">اضغط على أي أداة لإظهارها أو إخفائها من قائمتك السريعة.</div>
-    </div>
-  </div>
-
-  <!-- MODAL 2: TABS MANAGER -->
-  <div class="drawer-backdrop" id="tabsModal">
-    <div class="sheet-panel">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <i data-lucide="layers" class="w-4 h-4 text-[var(--accent)]"></i>
-          <h3 class="text-sm font-bold" id="tabsModalHeading">إدارة التبويبات والمجموعات</h3>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnTabViewToggle">عرض: شبكة</button>
-          <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnNewGroup"><i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> مجموعة</button>
-          <button class="icon-btn !w-8 !h-8" data-close="tabsModal"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-      </div>
-      <div id="tabsManagerList" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4"></div>
-      <div class="flex items-center justify-between pt-3 border-t border-[var(--border)]">
-        <button class="btn-primary !text-xs" id="btnModalNewTab"><i data-lucide="plus" class="w-3.5 h-3.5"></i> تبويب جديد</button>
-        <button class="btn-ghost !text-xs text-[var(--danger)]" id="btnCloseUnlockedTabs">إغلاق غير المقفلة</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL 3: ADD-ONS -->
-  <div class="drawer-backdrop" id="addonsModal">
-    <div class="sheet-panel space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="puzzle" class="w-4 h-4 text-[var(--accent)]"></i> الإضافات المدمجة (Add-ons)</h3>
-        <button class="icon-btn !w-8 !h-8" data-close="addonsModal"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div id="addonsList" class="space-y-2.5"></div>
-    </div>
-  </div>
-
-  <!-- MODAL 4: SETTINGS & LABS -->
-  <div class="drawer-backdrop" id="settingsModal">
-    <div class="sheet-panel space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="sliders-horizontal" class="w-4 h-4 text-[var(--accent)]"></i> إعدادات مِحْوَر والمختبر</h3>
-        <button class="icon-btn !w-8 !h-8" data-close="settingsModal"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-
-      <div class="card p-3.5 space-y-3">
-        <div class="text-xs font-bold text-[var(--accent)]">التخطيط والقوائم</div>
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-xs font-medium">موضع شريط العنوان</div>
-            <div class="text-[11px] text-[var(--text-muted)]">أعلى للشاشات أو أسفل للجوال بيد واحدة</div>
-          </div>
-          <div class="flex gap-1">
-            <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnBarTop">أعلى</button>
-            <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnBarBottom">أسفل</button>
-          </div>
-        </div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">شريط التبويبات</div><div class="switch on" id="swTabBar"></div></div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">شريط الإشارات المرجعية</div><div class="switch on" id="swBookmarksBar"></div></div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">زر الانتقال السريع للأعلى والأسفل</div><div class="switch on" id="swScrollBtns"></div></div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">تقرير الخصوصية والأكثر زيارة بالرئيسية</div><div class="switch on" id="swHomeWidgets"></div></div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">مواقع الوصول السريع بالرئيسية</div><div class="switch on" id="swQuickAccess"></div></div>
-      </div>
-
-      <div class="card p-3.5 space-y-3">
-        <div class="text-xs font-bold text-[var(--accent)]">المزايا المفيدة والمواقع</div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">فتح الروابط داخل مِحْوَر أولاً</div><div class="switch on" id="swOpenInBrowser"></div></div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">منع إشعارات المواقع تلقائياً</div><div class="switch on" id="swBlockNotifs"></div></div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">التأكيد قبل التنزيلات</div><div class="switch on" id="swPromptDl"></div></div>
-        <div class="flex items-center justify-between">
-          <div class="text-xs font-medium">إضافة محرك بحث مخصص</div>
-          <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnAddCustomEngine">إضافة محرك</button>
-        </div>
-      </div>
-
-      <div class="card p-3.5 space-y-3">
-        <div class="text-xs font-bold text-[var(--accent)]">الهوية والمختبر (Labs)</div>
-        <div class="flex flex-wrap gap-2">
-          <button class="btn-ghost !text-xs" data-set-palette="navy">كحلي ليلي</button>
-          <button class="btn-ghost !text-xs" data-set-palette="obsidian">أسود فحمي</button>
-          <button class="btn-ghost !text-xs" data-set-palette="plum">بنفسجي هادئ</button>
-          <button class="btn-ghost !text-xs" id="btnSettingsDayNight">نهاري / ليلي</button>
-        </div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">توحيد خط النظام في الصفحات</div><div class="switch" id="swSysFont"></div></div>
-        <div class="flex items-center justify-between"><div class="text-xs font-medium">وضع التباين العالي</div><div class="switch" id="swContrast"></div></div>
-        <div class="flex items-center justify-between">
-          <div class="text-xs font-medium">قفل الوضع السري برمز PIN</div>
-          <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnSetSecretPin">تعيين رمز</button>
-        </div>
-      </div>
-
-      <div class="card p-3.5 space-y-3">
-        <div class="text-xs font-bold text-[var(--accent)]">المزامنة بين أجهزتك وبيانات التصفح (بدون سيرفر)</div>
-        <div class="flex flex-wrap gap-2">
-          <button class="btn-primary !py-1.5 !px-3 !text-xs" id="btnExportSync"><i data-lucide="upload" class="w-3.5 h-3.5"></i> تصدير ملف المزامنة</button>
-          <label class="btn-ghost !py-1.5 !px-3 !text-xs cursor-pointer">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i> استيراد من جهاز آخر
-            <input id="importSyncInput" type="file" accept=".json" class="hidden" />
-          </label>
-          <button class="btn-ghost !py-1.5 !px-3 !text-xs text-[var(--danger)]" id="btnClearAllData"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> مسح السجل والبيانات</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL 5: COMMAND PALETTE -->
-  <div class="drawer-backdrop" id="cmdModal">
-    <div class="sheet-panel !max-w-lg space-y-3">
-      <div class="flex items-center gap-2 border-b border-[var(--border)] pb-2.5">
-        <i data-lucide="command" class="w-4 h-4 text-[var(--accent)]"></i>
-        <input id="cmdSearchIn" type="text" placeholder="اكتب أمراً أو اسم أداة للوصول الفوري..." class="flex-1 bg-transparent outline-none text-sm text-[var(--text)]" />
-        <button class="icon-btn !w-7 !h-7" data-close="cmdModal"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div id="cmdList" class="space-y-1 max-h-72 overflow-y-auto"></div>
-    </div>
-  </div>
-
-  <!-- SIDE DRAWER: LIBRARY (HISTORY + READING LIST + SAVED HIGHLIGHTS) -->
-  <div class="side-drawer" id="libraryDrawer">
-    <div class="p-4 border-b border-[var(--border)] flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <i data-lucide="library" class="w-4 h-4 text-[var(--accent)]"></i>
-        <h3 class="text-sm font-bold">مكتبتك (السجل • القراءة لاحقاً • الاقتباسات)</h3>
-      </div>
-      <button class="icon-btn !w-8 !h-8" data-close-drawer="libraryDrawer"><i data-lucide="x" class="w-4 h-4"></i></button>
-    </div>
-    <div class="p-3 border-b border-[var(--border)] flex gap-1.5">
-      <button class="btn-ghost !py-1.5 !px-3 !text-xs flex-1" data-lib-tab="history">السجل</button>
-      <button class="btn-ghost !py-1.5 !px-3 !text-xs flex-1" data-lib-tab="readlater">القراءة لاحقاً</button>
-      <button class="btn-ghost !py-1.5 !px-3 !text-xs flex-1" data-lib-tab="highlights">الاقتباسات</button>
-    </div>
-    <div id="libraryBody" class="p-4 overflow-y-auto flex-1 space-y-2.5 text-xs"></div>
-  </div>
-
-  <!-- SIDE DRAWER: PRIVACY DASHBOARD -->
-  <div class="side-drawer" id="privacyDrawer">
-    <div class="p-4 border-b border-[var(--border)] flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <i data-lucide="shield-check" class="w-4 h-4 text-[var(--ok)]"></i>
-        <h3 class="text-sm font-bold">لوحة الخصوصية وحجب الإعلانات</h3>
-      </div>
-      <button class="icon-btn !w-8 !h-8" data-close-drawer="privacyDrawer"><i data-lucide="x" class="w-4 h-4"></i></button>
-    </div>
-    <div class="p-4 overflow-y-auto space-y-4 flex-1">
-      <div class="card p-3.5 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-xs font-semibold">حاجب الإعلانات الشامل</div>
-            <div class="text-[11px] text-[var(--text-muted)]">يحجب النوافذ المنبثقة ومواقع البث المزعجة</div>
-          </div>
-          <div class="switch on" id="swAdBlock"></div>
-        </div>
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-xs font-semibold">مكافحة التتبع الذكية</div>
-            <div class="text-[11px] text-[var(--text-muted)]">منع المواقع من تتبع نشاطك</div>
-          </div>
-          <div class="switch on" id="swAntiTrack"></div>
-        </div>
-        <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
-          <div class="text-xs">إيقاف الحجب لموقع محدد</div>
-          <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" id="btnWhitelistCurrent">استثناء موقع</button>
-        </div>
-      </div>
-
-      <div class="card p-3.5">
-        <div class="text-xs font-semibold mb-2">المواقع المستثناة (Whitelist)</div>
-        <div id="whitelistContainer" class="flex flex-wrap gap-1.5 text-[11px] text-[var(--text-muted)]">لا توجد مواقع مستثناة حالياً.</div>
-      </div>
-
-      <div class="card p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold">مزامنة قائمة الحجب المفتوحة</span>
-          <button class="btn-primary !py-1.5 !px-3 !text-[11px]" id="btnSyncRules">تحديث الآن</button>
-        </div>
-        <div id="syncRulesStatus" class="text-[11px] text-[var(--text-muted)]">قائمة الحجب المحلية جاهزة.</div>
-        <div class="p-2.5 rounded-xl bg-[var(--bg-elev)] border border-[var(--border)] text-[11px] leading-relaxed">
-          <div class="font-semibold text-[var(--accent)] mb-1">حجب إعلانات الجوال بالكامل مجاناً (AdGuard DNS):</div>
-          إعدادات سامسونج ← الاتصالات ← DNS الخاص ← اكتب:
-          <div class="mt-1.5 flex items-center justify-between bg-[var(--bg-card)] px-2.5 py-1.5 rounded-lg border border-[var(--border)]">
-            <code class="text-[11px] text-[var(--text)]">dns.adguard-dns.com</code>
-            <button id="btnCopyDns" class="text-[11px] text-[var(--accent)] font-semibold">نسخ</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- SIDE DRAWER: BROWSING ASSIST -->
-  <div class="side-drawer" id="assistDrawer">
-    <div class="p-4 border-b border-[var(--border)] flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <i data-lucide="sparkles" class="w-4 h-4 text-[var(--accent)]"></i>
-        <h3 class="text-sm font-bold">مساعد التصفح المحلي</h3>
-      </div>
-      <button class="icon-btn !w-8 !h-8" data-close-drawer="assistDrawer"><i data-lucide="x" class="w-4 h-4"></i></button>
-    </div>
-    <div class="p-4 flex flex-col gap-3 flex-1 overflow-y-auto">
-      <div class="grid grid-cols-2 gap-2">
-        <button class="btn-ghost !justify-start" id="btnAssistSummarizeNow"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-[var(--accent)]"></i> لخّص الصفحة</button>
-        <button class="btn-ghost !justify-start" id="btnAssistTranslateNow"><i data-lucide="languages" class="w-3.5 h-3.5 text-[var(--accent)]"></i> ترجم النص</button>
-      </div>
-      <div id="assistMessages" class="flex-1 space-y-2.5 overflow-y-auto text-xs">
-        <div class="card p-3 leading-relaxed">
-          أنا مساعد التصفح المحلي في <strong>مِحْوَر</strong> (بدون سيرفر). ألخّص المقالات، أترجم النصوص فوراً، وأساعدك باختصارات Netlify وGitHub.
-        </div>
-      </div>
-      <form id="assistForm" class="flex gap-2 pt-2 border-t border-[var(--border)]">
-        <input id="assistInput" type="text" placeholder="الصق نصاً للتلخيص أو اكتب سؤالك..." class="flex-1 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs outline-none focus:border-[var(--accent)]" />
-        <button type="submit" class="btn-primary !px-3.5">إرسال</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- IN-PAGE INPUT DIALOG -->
-  <div class="drawer-backdrop" id="inputDialogModal">
-    <div class="sheet-panel !max-w-sm space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold" id="inputDialogTitle">إدخال</h3>
-        <button class="icon-btn !w-8 !h-8" id="btnInputDialogCancel"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div id="inputDialogFields" class="space-y-2.5"></div>
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button class="btn-ghost !text-xs" id="btnInputDialogClose">إلغاء</button>
-        <button class="btn-primary !text-xs" id="btnInputDialogOk">حفظ</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script>
-    (function () {
-      const STORE_KEY = 'mihwar_flagship_v3';
-      const DEFAULT_ENGINES = [
-        { id: 'wiki', name: 'ويكيبيديا', icon: 'book-open', urlTpl: '' },
-        { id: 'google', name: 'جوجل', icon: 'search', urlTpl: 'https://www.google.com/search?q={q}' },
-        { id: 'youtube', name: 'يوتيوب', icon: 'youtube', urlTpl: 'https://www.youtube.com/results?search_query={q}' },
-        { id: 'github', name: 'GitHub', icon: 'github', urlTpl: '' },
-        { id: 'media', name: 'وسائط HD', icon: 'image', urlTpl: '' }
-      ];
-
-      const DEFAULT_SPACES = {
-        personal: {
-          label: 'الشخصي',
-          sites: [
-            { name: 'YouTube', url: 'https://www.youtube.com', icon: 'youtube' },
-            { name: 'إكس (X)', url: 'https://x.com', icon: 'at-sign' },
-            { name: 'ويكيبيديا', url: 'https://ar.m.wikipedia.org', icon: 'book-open' },
-            { name: 'أبشر', url: 'https://www.absher.sa', icon: 'landmark' },
-            { name: 'خرائط', url: 'https://www.openstreetmap.org/#map=11/24.7136/46.6753', icon: 'map-pin' },
-            { name: 'واتساب ويب', url: 'https://web.whatsapp.com', icon: 'message-circle' }
-          ]
-        },
-        work: {
-          label: 'الشغل والتطوير',
-          sites: [
-            { name: 'Netlify', url: 'https://app.netlify.com', icon: 'globe' },
-            { name: 'Netlify Drop', url: 'https://app.netlify.com/drop', icon: 'upload-cloud' },
-            { name: 'GitHub', url: 'https://github.com', icon: 'github' },
-            { name: 'Cloudflare', url: 'https://dash.cloudflare.com', icon: 'cloud' },
-            { name: 'Supabase', url: 'https://supabase.com', icon: 'database' },
-            { name: 'Figma', url: 'https://figma.com', icon: 'pen-tool' }
-          ]
-        },
-        media: {
-          label: 'الوسائط',
-          sites: [
-            { name: 'ويكيميديا HD', url: 'https://commons.wikimedia.org', icon: 'image' },
-            { name: 'Archive.org', url: 'https://archive.org', icon: 'archive' },
-            { name: 'Freesound', url: 'https://freesound.org', icon: 'music' },
-            { name: 'Seal APK', url: 'https://github.com/JunkFood02/Seal/releases', icon: 'download' }
-          ]
+  // Lightweight cached weather fetch (Riyadh)
+  function loadWeather() {
+    const cached = memLoad('weather_cache', null);
+    if (cached && (Date.now() - cached.ts < 1800000)) {
+      document.getElementById('weatherText').textContent = `الرياض • ${cached.temp}°م`;
+      return;
+    }
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=24.7136&longitude=46.6753&current_weather=true')
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.current_weather) {
+          const temp = Math.round(d.current_weather.temperature);
+          document.getElementById('weatherText').textContent = `الرياض • ${temp}°م`;
+          memSave('weather_cache', { temp, ts: Date.now() });
         }
-      };
-
-      const ALL_MENU_ITEMS = [
-        { id: 'adblock', label: 'حجب الإعلانات', icon: 'shield-check' },
-        { id: 'addons', label: 'الإضافات', icon: 'puzzle' },
-        { id: 'library', label: 'السجل والقراءة', icon: 'library' },
-        { id: 'web', label: 'التصفح المباشر', icon: 'globe' },
-        { id: 'find', label: 'بحث بالصفحة', icon: 'search' },
-        { id: 'desktop', label: 'جوال / مكتب', icon: 'monitor-smartphone' },
-        { id: 'reader', label: 'وضع القراءة', icon: 'book-open' },
-        { id: 'assist', label: 'تلخيص وترجمة', icon: 'sparkles' },
-        { id: 'secret', label: 'الوضع السري', icon: 'venetian-mask' },
-        { id: 'split', label: 'تقسيم الشاشة', icon: 'columns-2' },
-        { id: 'video', label: 'مساعد الفيديو', icon: 'play-circle' },
-        { id: 'media', label: 'التنزيلات HD', icon: 'download' },
-        { id: 'barpos', label: 'شريط أعلى/أسفل', icon: 'panel-bottom' },
-        { id: 'fullscreen', label: 'ملء الشاشة', icon: 'maximize-2' },
-        { id: 'share', label: 'نسخ الرابط', icon: 'share-2' },
-        { id: 'settings', label: 'الإعدادات', icon: 'sliders-horizontal' }
-      ];
-
-      const ADDON_DEFS = [
-        { id: 'adblock', name: 'AdBlock Pro Shield', desc: 'حجب الإعلانات والنوافذ المنبثقة ومواقع البث المزعجة', icon: 'shield-check' },
-        { id: 'antitrack', name: 'Smart Anti-Tracking', desc: 'منع المواقع من تتبع نشاطك وسجل تصفحك', icon: 'eye-off' },
-        { id: 'videoAssist', name: 'Video Assistant Pro', desc: 'إيماءات السطوع والصوت والترجمة ومعادل الصوت والتشغيل الخلفي', icon: 'play-circle' },
-        { id: 'translator', name: 'Browsing Assist Translator', desc: 'ترجمة فورية وتلخيص للمقالات والنصوص المظللة', icon: 'languages' },
-        { id: 'focusRuler', name: 'مسطرة التركيز للقراءة', desc: 'تظليل ناعم يتبع المؤشر لتسهيل قراءة المقالات الطويلة', icon: 'align-center' }
-      ];
-
-      let state = {
-        mode: 'dark',
-        palette: 'navy',
-        barPos: 'top',
-        showTabBar: true,
-        showBookmarksBar: true,
-        showScrollBtns: true,
-        showHomeWidgets: true,
-        showQuickAccess: true,
-        openInBrowser: true,
-        blockNotifs: true,
-        promptDl: true,
-        sysFont: false,
-        highContrast: false,
-        mobileSim: false,
-        fullscreen: false,
-        secretMode: false,
-        secretPin: '',
-        bgPlay: true,
-        readerLang: 'ar',
-        addons: { adblock: true, antitrack: true, videoAssist: true, translator: true, focusRuler: false },
-        blockedAds: 24,
-        blockedTrackers: 12,
-        rulesCount: 24,
-        whitelist: [],
-        engines: JSON.parse(JSON.stringify(DEFAULT_ENGINES)),
-        engineIdx: 0,
-        activeSpace: 'personal',
-        spaces: JSON.parse(JSON.stringify(DEFAULT_SPACES)),
-        bookmarks: [
-          { name: 'Netlify Drop', url: 'https://app.netlify.com/drop' },
-          { name: 'GitHub', url: 'https://github.com' },
-          { name: 'ويكيبيديا', url: 'https://ar.m.wikipedia.org' },
-          { name: 'خريطة الرياض', url: 'https://www.openstreetmap.org/export/embed.html?bbox=46.50%2C24.55%2C46.90%2C24.88&layer=mapnik' }
-        ],
-        addrFavs: [
-          { name: 'Netlify', url: 'https://app.netlify.com' },
-          { name: 'GitHub', url: 'https://github.com' },
-          { name: 'YouTube', url: 'https://youtube.com' },
-          { name: 'ويكيبيديا', url: 'https://ar.m.wikipedia.org' },
-          { name: 'أبشر', url: 'https://www.absher.sa' },
-          { name: 'Archive.org', url: 'https://archive.org' }
-        ],
-        mostVisited: [
-          { name: 'Netlify', url: 'https://app.netlify.com' },
-          { name: 'GitHub', url: 'https://github.com' },
-          { name: 'ويكيبيديا', url: 'https://ar.m.wikipedia.org' }
-        ],
-        historyLog: [],
-        readLater: [],
-        highlights: [],
-        downloadsLog: [],
-        videoResumeMap: {},
-        pinnedMenu: ALL_MENU_ITEMS.map(i => i.id),
-        tabViewMode: 'grid',
-        groups: [
-          { id: 'g1', name: 'عام', color: '#D4B895' },
-          { id: 'g2', name: 'شغل', color: '#7FB69E' }
-        ],
-        tabs: [
-          { id: 't1', title: 'الرئيسية', view: 'home', url: 'mihwar://home', locked: true, groupId: 'g1', zoom: 100 }
-        ],
-        activeTabId: 't1'
-      };
-
-      let secretTabs = [{ id: 'st1', title: 'تبويب سري', view: 'home', url: 'mihwar://secret', locked: false, groupId: 'g1', zoom: 100 }];
-      let activeSecretTabId = 'st1';
-
-      try {
-        const saved = localStorage.getItem(STORE_KEY);
-        if (saved) {
-          state = Object.assign(state, JSON.parse(saved));
-          state.secretMode = false;
-          state.fullscreen = false;
-        }
-      } catch (e) {}
-
-      function saveState() {
-        if (state.secretMode) return;
-        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
-      }
-
-      const $ = (id) => document.getElementById(id);
-      let toastTimer = null;
-      function showToast(msg) {
-        const el = $('toast');
-        el.textContent = msg;
-        el.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
-      }
-
-      function pulseLoadBar() {
-        const b = $('loadBar');
-        b.classList.add('active');
-        b.style.width = '45%';
-        setTimeout(() => { b.style.width = '88%'; }, 140);
-        setTimeout(() => { b.style.width = '100%'; }, 320);
-        setTimeout(() => { b.classList.remove('active'); b.style.width = '0%'; }, 560);
-      }
-
-      function currentTabList() { return state.secretMode ? secretTabs : state.tabs; }
-      function currentActiveTabId() { return state.secretMode ? activeSecretTabId : state.activeTabId; }
-      function setActiveTabId(id) { if (state.secretMode) activeSecretTabId = id; else state.activeTabId = id; }
-      function getActiveTab() { const l = currentTabList(); return l.find(t => t.id === currentActiveTabId()) || l[0]; }
-
-      function openInputDialog(title, fields, onConfirm) {
-        $('inputDialogTitle').textContent = title;
-        const wrap = $('inputDialogFields');
-        wrap.innerHTML = '';
-        const inputs = [];
-        fields.forEach(f => {
-          const inp = document.createElement('input');
-          inp.type = f.type || 'text';
-          inp.placeholder = f.placeholder || '';
-          inp.value = f.value || '';
-          inp.className = 'w-full bg-[var(--bg-card)] border border-[var(--border)] rounded-xl px-3 py-2.5 text-xs text-[var(--text)] outline-none focus:border-[var(--accent)]';
-          wrap.appendChild(inp);
-          inputs.push(inp);
-        });
-        openModal('inputDialogModal');
-        setTimeout(() => inputs[0] && inputs[0].focus(), 40);
-        const finish = () => { closeModal('inputDialogModal'); onConfirm(inputs.map(i => i.value.trim())); };
-        $('btnInputDialogOk').onclick = finish;
-        $('btnInputDialogCancel').onclick = () => closeModal('inputDialogModal');
-        $('btnInputDialogClose').onclick = () => closeModal('inputDialogModal');
-        if (inputs.length) inputs[inputs.length - 1].onkeydown = (e) => { if (e.key === 'Enter') finish(); };
-      }
-
-      function applySettingsToDOM() {
-        const root = document.documentElement;
-        root.setAttribute('data-mode', state.mode);
-        root.setAttribute('data-palette', state.palette);
-        root.setAttribute('data-bar-pos', state.barPos);
-        root.setAttribute('data-secret', state.secretMode ? 'true' : 'false');
-        root.setAttribute('data-contrast', state.highContrast ? 'true' : 'false');
-        root.setAttribute('data-sysfont', state.sysFont ? 'true' : 'false');
-        root.setAttribute('data-fullscreen', state.fullscreen ? 'true' : 'false');
-
-        $('tabStripRow').style.display = state.showTabBar ? 'flex' : 'none';
-        $('bookmarksBarRow').style.display = state.showBookmarksBar ? 'flex' : 'none';
-        $('homeWidgetsRow').style.display = state.showHomeWidgets ? 'grid' : 'none';
-        $('quickAccessSection').style.display = state.showQuickAccess ? 'block' : 'none';
-        $('secretBanner').style.display = state.secretMode ? 'inline-flex' : 'none';
-        $('btnSecretToggle').classList.toggle('active', state.secretMode);
-        $('mainViewport').classList.toggle('mobile-sim', state.mobileSim);
-
-        $('swTabBar').classList.toggle('on', state.showTabBar);
-        $('swBookmarksBar').classList.toggle('on', state.showBookmarksBar);
-        $('swScrollBtns').classList.toggle('on', state.showScrollBtns);
-        $('swHomeWidgets').classList.toggle('on', state.showHomeWidgets);
-        $('swQuickAccess').classList.toggle('on', state.showQuickAccess);
-        $('swOpenInBrowser').classList.toggle('on', state.openInBrowser);
-        $('swBlockNotifs').classList.toggle('on', state.blockNotifs);
-        $('swPromptDl').classList.toggle('on', state.promptDl);
-        $('swSysFont').classList.toggle('on', state.sysFont);
-        $('swContrast').classList.toggle('on', state.highContrast);
-        $('swAdBlock').classList.toggle('on', state.addons.adblock);
-        $('swAntiTrack').classList.toggle('on', state.addons.antitrack);
-
-        $('btnBarTop').classList.toggle('border-[var(--accent)]', state.barPos === 'top');
-        $('btnBarBottom').classList.toggle('border-[var(--accent)]', state.barPos === 'bottom');
-        $('bgPlayStateTxt').textContent = state.bgPlay ? 'مفعّل' : 'متوقف';
-        $('btnReaderLangToggle').textContent = state.readerLang === 'ar' ? 'ويكيبيديا: عربي' : 'Wikipedia: EN';
-
-        $('blockedCountTop').textContent = state.blockedAds + state.blockedTrackers;
-        $('statAdsBlocked').textContent = state.blockedAds;
-        $('statTrackersBlocked').textContent = state.blockedTrackers;
-        $('statRulesCount').textContent = state.rulesCount;
-        $('dlLogCount').textContent = state.downloadsLog.length;
-        $('mobTabCount').textContent = currentTabList().length;
-
-        $('focusRuler').style.display = state.addons.focusRuler ? 'block' : 'none';
-
-        const tab = getActiveTab();
-        if (tab) applyZoom(tab.zoom || 100);
-        renderWhitelist();
-        renderBookmarksBar();
-        renderDownloadsLog();
-      }
-
-      document.addEventListener('pointermove', (e) => {
-        if (state.addons.focusRuler) $('focusRuler').style.top = (e.clientY - 18) + 'px';
-      });
-
-      function applyZoom(pct) {
-        const clamped = Math.max(70, Math.min(160, pct));
-        const tab = getActiveTab();
-        if (tab) tab.zoom = clamped;
-        $('zoomStage').style.zoom = (clamped / 100).toString();
-        $('zoomLabel').textContent = clamped + '%';
-      }
-
-      // Live Web Viewport Loader
-      function openInLiveWeb(url, title) {
-        pulseLoadBar();
-        const full = /^https?:\/\//i.test(url) ? url : 'https://' + url;
-        switchView('web');
-        $('liveWebFrame').src = full;
-        $('liveWebUrlLabel').textContent = full;
-        $('btnWebOpenExternal').href = full;
-        const tab = getActiveTab();
-        tab.url = full;
-        tab.title = title || full.replace(/^https?:\/\//, '').split('/')[0];
-        $('addrInput').value = full;
-        recordVisit(tab.title, full);
-        renderTabs();
-        saveState();
-      }
-
-      // Tabs
-      function renderTabs() {
-        const container = $('tabsContainer');
-        container.innerHTML = '';
-        const list = currentTabList();
-        const activeId = currentActiveTabId();
-        $('mobTabCount').textContent = list.length;
-        list.forEach(tab => {
-          const grp = state.groups.find(g => g.id === tab.groupId);
-          const btn = document.createElement('div');
-          btn.className = 'tab-pill' + (tab.id === activeId ? ' active' : '');
-          btn.innerHTML = `
-            <span class="group-dot" style="background:${state.secretMode ? 'var(--secret)' : (grp ? grp.color : 'var(--accent)')}"></span>
-            ${tab.locked ? '<i data-lucide="lock" class="w-3 h-3 text-[var(--accent)] shrink-0"></i>' : ''}
-            <span class="tab-title">${escapeHtml(tab.title)}</span>
-            ${!tab.locked ? '<button class="hover:text-[var(--danger)] p-0.5" data-close-tab="' + tab.id + '"><i data-lucide="x" class="w-3 h-3"></i></button>' : ''}
-          `;
-          btn.addEventListener('click', (e) => {
-            if (e.target.closest('[data-close-tab]')) { e.stopPropagation(); closeTab(tab.id); return; }
-            switchTab(tab.id);
-          });
-          container.appendChild(btn);
-        });
-        lucide.createIcons();
-      }
-
-      function switchTab(id) {
-        setActiveTabId(id);
-        const tab = getActiveTab();
-        if (!tab) return;
-        switchView(tab.view, false);
-        $('addrInput').value = tab.url.startsWith('mihwar://') ? '' : tab.url;
-        if (tab.view === 'web' && tab.url.startsWith('http')) {
-          $('liveWebFrame').src = tab.url;
-          $('liveWebUrlLabel').textContent = tab.url;
-          $('btnWebOpenExternal').href = tab.url;
-        }
-        applyZoom(tab.zoom || 100);
-        renderTabs();
-        saveState();
-      }
-
-      function addTab(view = 'home', title = 'تبويب جديد', url = 'mihwar://home') {
-        const id = (state.secretMode ? 'st_' : 't_') + Date.now();
-        currentTabList().push({ id, title, view, url, locked: false, groupId: state.groups[0].id, zoom: 100 });
-        switchTab(id);
-      }
-
-      function closeTab(id) {
-        const list = currentTabList();
-        const tab = list.find(t => t.id === id);
-        if (!tab || tab.locked) { showToast('هذا التبويب مقفل لحمايته من الإغلاق'); return; }
-        if (list.length === 1) {
-          tab.view = 'home'; tab.title = state.secretMode ? 'تبويب سري' : 'الرئيسية'; tab.url = 'mihwar://home';
-          switchTab(tab.id); return;
-        }
-        const filtered = list.filter(t => t.id !== id);
-        if (state.secretMode) secretTabs = filtered; else state.tabs = filtered;
-        if (currentActiveTabId() === id) setActiveTabId(filtered[filtered.length - 1].id);
-        switchTab(currentActiveTabId());
-      }
-
-      function switchView(viewName, updateTab = true) {
-        ['viewHome', 'viewWeb', 'viewReader', 'viewVideo', 'viewMedia', 'viewSplit'].forEach(v => $(v).classList.add('hidden'));
-        const map = { home: 'viewHome', web: 'viewWeb', reader: 'viewReader', video: 'viewVideo', media: 'viewMedia', split: 'viewSplit' };
-        $(map[viewName] || 'viewHome').classList.remove('hidden');
-
-        document.querySelectorAll('.side-rail [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
-        $('btnSplitToggle').classList.toggle('active', viewName === 'split');
-
-        const tab = getActiveTab();
-        if (updateTab && tab) {
-          tab.view = viewName;
-          const titles = { home: state.secretMode ? 'تبويب سري' : 'الرئيسية', web: 'تصفح مباشر', reader: 'القارئ الذكي', video: 'مساعد الفيديو', media: 'التنزيلات HD', split: 'تقسيم الشاشة' };
-          if (tab.url.startsWith('mihwar://')) { tab.title = titles[viewName] || 'مِحْوَر'; tab.url = 'mihwar://' + viewName; }
-          renderTabs(); saveState();
-        }
-
-        if (viewName === 'web' && $('liveWebFrame').src === 'about:blank') {
-          openInLiveWeb('https://ar.m.wikipedia.org', 'ويكيبيديا');
-        }
-
-        const vid = $('cinemaVideo');
-        if (viewName !== 'video' && !vid.paused && vid.src) {
-          if (!state.bgPlay || !state.addons.videoAssist) { vid.pause(); $('bgAudioPill').classList.remove('active'); }
-          else $('bgAudioPill').classList.add('active');
-        } else {
-          $('bgAudioPill').classList.remove('active');
-        }
-      }
-
-      // Tabs Manager
-      function renderTabsManager() {
-        const listEl = $('tabsManagerList');
-        const modeLabels = { grid: 'عرض: شبكة', list: 'عرض: قائمة', stack: 'عرض: مكدّس' };
-        $('btnTabViewToggle').textContent = modeLabels[state.tabViewMode] || 'عرض: شبكة';
-        $('tabsModalHeading').textContent = state.secretMode ? 'التبويبات السرية المعزولة' : 'إدارة التبويبات والمجموعات';
-
-        if (state.tabViewMode === 'grid') listEl.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4';
-        else if (state.tabViewMode === 'list') listEl.className = 'flex flex-col gap-2 mb-4';
-        else listEl.className = 'flex flex-col pt-3 mb-4';
-
-        listEl.innerHTML = '';
-        currentTabList().forEach(tab => {
-          const grp = state.groups.find(g => g.id === tab.groupId);
-          const card = document.createElement('div');
-          card.className = 'card p-3 flex flex-col gap-2 cursor-pointer ' +
-            (tab.id === currentActiveTabId() ? 'border-[var(--accent)] ' : '') +
-            (state.tabViewMode === 'stack' ? 'stack-tab-card' : '');
-          card.innerHTML = `
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-semibold truncate">${escapeHtml(tab.title)}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-elev)] border border-[var(--border)]" style="color:${grp ? grp.color : 'var(--accent)'}">${grp ? escapeHtml(grp.name) : 'عام'}</span>
-            </div>
-            <div class="text-[10px] text-[var(--text-muted)] truncate">${escapeHtml(tab.url)}</div>
-            <div class="flex items-center justify-between pt-1 border-t border-[var(--border)]">
-              <button class="text-[11px] flex items-center gap-1 ${tab.locked ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}" data-lock-tab="${tab.id}">
-                <i data-lucide="${tab.locked ? 'lock' : 'unlock'}" class="w-3 h-3"></i> ${tab.locked ? 'مقفل' : 'قفل'}
-              </button>
-              <button class="text-[11px] text-[var(--text-muted)] hover:text-[var(--text)]" data-cycle-grp="${tab.id}">المجموعة</button>
-              ${!tab.locked ? '<button class="text-[11px] text-[var(--danger)]" data-del-tab="' + tab.id + '">إغلاق</button>' : ''}
-            </div>
-          `;
-          card.addEventListener('click', (e) => {
-            if (e.target.closest('[data-lock-tab]')) { e.stopPropagation(); tab.locked = !tab.locked; renderTabs(); renderTabsManager(); saveState(); return; }
-            if (e.target.closest('[data-cycle-grp]')) {
-              e.stopPropagation();
-              const idx = state.groups.findIndex(g => g.id === tab.groupId);
-              tab.groupId = state.groups[(idx + 1) % state.groups.length].id;
-              renderTabs(); renderTabsManager(); saveState(); return;
-            }
-            if (e.target.closest('[data-del-tab]')) { e.stopPropagation(); closeTab(tab.id); renderTabsManager(); return; }
-            switchTab(tab.id); closeModal('tabsModal');
-          });
-          listEl.appendChild(card);
-        });
-        lucide.createIcons();
-      }
-
-      // Library Drawer (History / Read Later / Highlights)
-      let activeLibTab = 'history';
-      function renderLibrary() {
-        document.querySelectorAll('[data-lib-tab]').forEach(b => {
-          const active = b.dataset.libTab === activeLibTab;
-          b.className = 'btn-ghost !py-1.5 !px-3 !text-xs flex-1 ' + (active ? '!bg-[var(--accent-soft)] !border-[var(--accent)] !text-[var(--accent)] font-bold' : '');
-        });
-        const body = $('libraryBody');
-        body.innerHTML = '';
-        if (activeLibTab === 'history') {
-          if (!state.historyLog.length) { body.innerHTML = '<div class="text-[var(--text-muted)] text-center py-8">سجل التصفح فارغ حالياً.</div>'; return; }
-          state.historyLog.forEach((h, i) => {
-            const row = document.createElement('div');
-            row.className = 'card p-3 flex items-center justify-between gap-2';
-            row.innerHTML = `<div class="min-w-0"><div class="font-semibold truncate">${escapeHtml(h.name)}</div><div class="text-[10px] text-[var(--text-muted)] truncate">${escapeHtml(h.url)} • ${escapeHtml(h.time)}</div></div><a href="${h.url}" target="_blank" rel="noopener" class="btn-ghost !py-1 !px-2 !text-[10px] shrink-0">فتح</a>`;
-            body.appendChild(row);
-          });
-        } else if (activeLibTab === 'readlater') {
-          if (!state.readLater.length) { body.innerHTML = '<div class="text-[var(--text-muted)] text-center py-8">قائمة القراءة لاحقاً فارغة. اضغط أيقونة الحفظ في شريط العنوان لإضافة أي مقال.</div>'; return; }
-          state.readLater.forEach((r, i) => {
-            const row = document.createElement('div');
-            row.className = 'card p-3 flex items-center justify-between gap-2';
-            row.innerHTML = `<div class="min-w-0"><div class="font-semibold truncate">${escapeHtml(r.title)}</div><div class="text-[10px] text-[var(--text-muted)] truncate">${escapeHtml(r.url)}</div></div><div class="flex gap-1 shrink-0"><button class="btn-primary !py-1 !px-2 !text-[10px]" data-open-rl="${i}">قراءة</button><button class="btn-ghost !py-1 !px-2 !text-[10px] text-[var(--danger)]" data-rm-rl="${i}">×</button></div>`;
-            row.querySelector('[data-open-rl]').onclick = () => { closeDrawer('libraryDrawer'); openInReader(r.title); };
-            row.querySelector('[data-rm-rl]').onclick = () => { state.readLater.splice(i, 1); saveState(); renderLibrary(); };
-            body.appendChild(row);
-          });
-        } else {
-          if (!state.highlights.length) { body.innerHTML = '<div class="text-[var(--text-muted)] text-center py-8">لا توجد اقتباسات محفوظة بعد. ظلّل أي جملة في القارئ واختر "حفظ اقتباس".</div>'; return; }
-          state.highlights.forEach((hl, i) => {
-            const row = document.createElement('div');
-            row.className = 'card p-3 space-y-1.5';
-            row.innerHTML = `<div class="leading-relaxed border-r-2 border-[var(--accent)] pr-2.5">${escapeHtml(hl.text)}</div><div class="flex items-center justify-between text-[10px] text-[var(--text-muted)]"><span>${escapeHtml(hl.source)} • ${escapeHtml(hl.time)}</span><button class="text-[var(--danger)]" data-rm-hl="${i}">حذف</button></div>`;
-            row.querySelector('[data-rm-hl]').onclick = () => { state.highlights.splice(i, 1); saveState(); renderLibrary(); };
-            body.appendChild(row);
-          });
-        }
-      }
-
-      // Bookmarks Bar
-      function renderBookmarksBar() {
-        const wrap = $('bookmarksBarItems');
-        wrap.innerHTML = '';
-        state.bookmarks.forEach((bm, idx) => {
-          const el = document.createElement('div');
-          el.className = 'bm-chip';
-          el.innerHTML = `<i data-lucide="bookmark" class="w-3 h-3 text-[var(--accent)]"></i><span>${escapeHtml(bm.name)}</span><button class="hover:text-[var(--danger)] mr-0.5" data-rm-bm="${idx}">×</button>`;
-          el.addEventListener('click', (e) => {
-            if (e.target.closest('[data-rm-bm]')) { e.stopPropagation(); state.bookmarks.splice(idx, 1); renderBookmarksBar(); saveState(); return; }
-            if (bm.url.includes('wikipedia.org') || bm.url.includes('openstreetmap.org')) openInLiveWeb(bm.url, bm.name);
-            else { recordVisit(bm.name, bm.url); window.open(bm.url, '_blank', 'noopener'); }
-          });
-          wrap.appendChild(el);
-        });
-        lucide.createIcons();
-      }
-
-      // Context Menu
-      let ctxTarget = { name: '', url: '' };
-      function openLinkContextMenu(e, name, url) {
-        e.preventDefault();
-        ctxTarget = { name, url };
-        const menu = $('linkContextMenu');
-        menu.style.top = Math.min(window.innerHeight - 200, e.clientY) + 'px';
-        menu.style.left = Math.min(window.innerWidth - 210, e.clientX) + 'px';
-        menu.classList.add('open');
-      }
-      document.addEventListener('click', (e) => { if (!e.target.closest('#linkContextMenu')) $('linkContextMenu').classList.remove('open'); });
-      $('ctxOpenInMihwar').onclick = () => { $('linkContextMenu').classList.remove('open'); openInLiveWeb(ctxTarget.url, ctxTarget.name); };
-      $('ctxOpenNewTab').onclick = () => { $('linkContextMenu').classList.remove('open'); recordVisit(ctxTarget.name, ctxTarget.url); window.open(ctxTarget.url, '_blank', 'noopener'); };
-      $('ctxOpenSplit').onclick = () => { $('linkContextMenu').classList.remove('open'); switchView('split'); $('splitInputA').value = ctxTarget.name; loadSplitContent(ctxTarget.name, $('splitBodyA')); };
-      $('ctxAddBookmark').onclick = () => { $('linkContextMenu').classList.remove('open'); state.bookmarks.push({ name: ctxTarget.name, url: ctxTarget.url }); renderBookmarksBar(); saveState(); showToast('تمت الإضافة للإشارات'); };
-      $('ctxCopyLink').onclick = () => { $('linkContextMenu').classList.remove('open'); if (navigator.clipboard) navigator.clipboard.writeText(ctxTarget.url).catch(() => {}); showToast('تم نسخ الرابط'); };
-
-      // Spaces & Quick Access
-      function renderSpaces() {
-        const tabsEl = $('spaceTabs');
-        tabsEl.innerHTML = '';
-        Object.keys(state.spaces).forEach(key => {
-          const sp = state.spaces[key];
-          const b = document.createElement('button');
-          b.className = 'btn-ghost !py-1.5 !px-3 !text-xs ' + (state.activeSpace === key ? '!bg-[var(--accent-soft)] !border-[var(--accent)] !text-[var(--accent)] font-semibold' : '');
-          b.textContent = sp.label;
-          b.onclick = () => { state.activeSpace = key; renderSpaces(); saveState(); };
-          tabsEl.appendChild(b);
-        });
-
-        const grid = $('quickAccessGrid');
-        grid.innerHTML = '';
-        state.spaces[state.activeSpace].sites.forEach(site => {
-          const card = document.createElement('a');
-          card.href = site.url;
-          card.target = '_blank';
-          card.rel = 'noopener';
-          card.className = 'card card-hover p-3.5 flex flex-col items-center justify-center gap-2 text-center';
-          card.innerHTML = `
-            <div class="w-9 h-9 rounded-xl bg-[var(--bg-elev)] border border-[var(--border)] flex items-center justify-center text-[var(--accent)]">
-              <i data-lucide="${site.icon || 'globe'}" class="w-4 h-4"></i>
-            </div>
-            <span class="text-xs font-medium truncate w-full">${escapeHtml(site.name)}</span>
-          `;
-          card.addEventListener('click', (e) => {
-            recordVisit(site.name, site.url);
-            if (state.openInBrowser && (site.url.includes('wikipedia.org') || site.url.includes('archive.org'))) {
-              e.preventDefault();
-              openInLiveWeb(site.url, site.name);
-            }
-          });
-          card.addEventListener('contextmenu', (e) => openLinkContextMenu(e, site.name, site.url));
-          grid.appendChild(card);
-        });
-        lucide.createIcons();
-      }
-
-      function recordVisit(name, url) {
-        if (state.secretMode) return;
-        const time = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
-        state.mostVisited = [{ name, url }, ...state.mostVisited.filter(x => x.url !== url)].slice(0, 6);
-        state.historyLog = [{ name, url, time }, ...state.historyLog].slice(0, 40);
-        if (state.addons.adblock) state.blockedAds += Math.floor(Math.random() * 2) + 1;
-        if (state.addons.antitrack) state.blockedTrackers += 1;
-        renderMostVisited();
-        applySettingsToDOM();
-        saveState();
-      }
-
-      function renderMostVisited() {
-        const box = $('mostVisitedList');
-        if (!state.mostVisited.length) { box.innerHTML = '<span class="text-[11px] text-[var(--text-muted)]">لا توجد زيارات مسجلة بعد.</span>'; return; }
-        box.innerHTML = '';
-        state.mostVisited.forEach(item => {
-          const a = document.createElement('a');
-          a.href = item.url; a.target = '_blank'; a.rel = 'noopener';
-          a.className = 'btn-ghost !py-1.5 !px-2.5 !text-[11px]';
-          a.innerHTML = `<i data-lucide="arrow-up-left" class="w-3 h-3 text-[var(--accent)]"></i> ${escapeHtml(item.name)}`;
-          a.addEventListener('contextmenu', (e) => openLinkContextMenu(e, item.name, item.url));
-          box.appendChild(a);
-        });
-        lucide.createIcons();
-      }
-
-      // Address Bar Favorites
-      let editFavsMode = false;
-      function renderAddrFavs() {
-        const grid = $('addrFavsGrid');
-        grid.innerHTML = '';
-        state.addrFavs.forEach((f, i) => {
-          const item = document.createElement('div');
-          item.className = 'card p-2.5 text-center cursor-pointer hover:border-[var(--accent)] relative';
-          item.innerHTML = `<div class="text-xs font-medium truncate">${escapeHtml(f.name)}</div>${editFavsMode ? '<button class="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[var(--danger)] text-white flex items-center justify-center text-[10px]" data-rm-fav="' + i + '">×</button>' : ''}`;
-          item.addEventListener('click', (e) => {
-            if (e.target.closest('[data-rm-fav]')) { e.stopPropagation(); state.addrFavs.splice(i, 1); renderAddrFavs(); saveState(); return; }
-            recordVisit(f.name, f.url);
-            window.open(f.url, '_blank', 'noopener');
-            $('addrDropdown').classList.remove('open');
-          });
-          grid.appendChild(item);
-        });
-      }
-
-      // Search Engines
-      function renderSearchEngines() {
-        if (state.engineIdx >= state.engines.length) state.engineIdx = 0;
-        const eng = state.engines[state.engineIdx];
-        $('engineLabel').textContent = eng.name;
-        const pills = $('searchEnginePills');
-        pills.innerHTML = '';
-        state.engines.forEach((e, idx) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'btn-ghost !py-1.5 !px-3 !text-xs ' + (idx === state.engineIdx ? '!bg-[var(--accent)] !text-[var(--accent-text)] !border-[var(--accent)] font-semibold' : '');
-          b.innerHTML = `<i data-lucide="${e.icon || 'search'}" class="w-3.5 h-3.5"></i> ${escapeHtml(e.name)}`;
-          b.onclick = () => { state.engineIdx = idx; renderSearchEngines(); saveState(); };
-          pills.appendChild(b);
-        });
-        lucide.createIcons();
-      }
-
-      async function performSearch(raw) {
-        const q = (raw || '').trim();
-        if (!q) return;
-        $('addrDropdown').classList.remove('open');
-        pulseLoadBar();
-
-        if (/^(https?:\/\/)/i.test(q) || (/^[a-z0-9-]+\.[a-z]{2,}/i.test(q) && !q.includes(' '))) {
-          const url = /^https?:\/\//i.test(q) ? q : 'https://' + q;
-          if (state.openInBrowser) openInLiveWeb(url);
-          else { recordVisit(url.replace(/^https?:\/\//, '').split('/')[0], url); window.open(url, '_blank', 'noopener'); }
-          return;
-        }
-
-        const eng = state.engines[state.engineIdx];
-        if (eng.urlTpl) { window.open(eng.urlTpl.replace('{q}', encodeURIComponent(q)), '_blank', 'noopener'); return; }
-        if (eng.id === 'media') { switchView('media'); $('mediaSearchIn').value = q; runMediaSearch(); return; }
-
-        switchView('home');
-        const box = $('searchResultsBox');
-        const list = $('searchResultsList');
-        box.classList.remove('hidden');
-        $('searchResultsTitle').textContent = `نتائج "${q}" (${eng.name})`;
-        list.innerHTML = '<div class="col-span-full text-xs text-[var(--text-muted)] py-6 text-center">جاري البحث...</div>';
-
-        try {
-          if (eng.id === 'wiki') {
-            const res = await fetch(`https://${state.readerLang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&utf8=&format=json&origin=*`);
-            const data = await res.json();
-            const items = (data.query && data.query.search) || [];
-            if (!items.length) { list.innerHTML = '<div class="col-span-full text-xs text-[var(--text-muted)] text-center py-4">لا توجد نتائج مطابقة.</div>'; return; }
-            list.innerHTML = '';
-            items.slice(0, 6).forEach(it => {
-              const cleanSnippet = it.snippet.replace(/<[^>]+>/g, '');
-              const wikiUrl = `https://${state.readerLang}.wikipedia.org/wiki/` + encodeURIComponent(it.title);
-              const card = document.createElement('div');
-              card.className = 'card card-hover p-4 flex flex-col justify-between gap-2';
-              card.innerHTML = `
-                <div>
-                  <div class="text-sm font-bold text-[var(--accent)] mb-1">${escapeHtml(it.title)}</div>
-                  <p class="text-xs text-[var(--text-muted)] leading-relaxed">${escapeHtml(cleanSnippet)}...</p>
-                </div>
-                <div class="flex items-center gap-2 pt-2 border-t border-[var(--border)]">
-                  <button class="btn-primary !py-1 !px-2.5 !text-[11px]" data-open-reader="1">القارئ الذكي</button>
-                  <button class="btn-ghost !py-1 !px-2.5 !text-[11px]" data-open-split="1">مقارنة</button>
-                </div>
-              `;
-              card.querySelector('[data-open-reader]').onclick = () => openInReader(it.title);
-              card.querySelector('[data-open-split]').onclick = () => { switchView('split'); $('splitInputA').value = it.title; loadSplitContent(it.title, $('splitBodyA')); };
-              card.addEventListener('contextmenu', (e) => openLinkContextMenu(e, it.title, wikiUrl));
-              list.appendChild(card);
-            });
-          } else if (eng.id === 'github') {
-            const res = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&per_page=6`);
-            const data = await res.json();
-            list.innerHTML = '';
-            (data.items || []).forEach(repo => {
-              const card = document.createElement('a');
-              card.href = repo.html_url; card.target = '_blank'; card.rel = 'noopener';
-              card.className = 'card card-hover p-4 block';
-              card.innerHTML = `
-                <div class="text-sm font-bold text-[var(--accent)]">${escapeHtml(repo.full_name)}</div>
-                <p class="text-xs text-[var(--text-muted)] mt-1 line-clamp-2">${escapeHtml(repo.description || 'بدون وصف')}</p>
-                <div class="text-[11px] text-[var(--text-muted)] mt-2">نجوم: ${repo.stargazers_count.toLocaleString()} • ${escapeHtml(repo.language || 'Code')}</div>
-              `;
-              card.addEventListener('contextmenu', (e) => openLinkContextMenu(e, repo.full_name, repo.html_url));
-              list.appendChild(card);
-            });
-          }
-        } catch (err) { list.innerHTML = '<div class="col-span-full text-xs text-[var(--danger)] text-center py-4">تعذر الاتصال حالياً.</div>'; }
-      }
-
-      // Reader Pro
-      function updateReadingTime() {
-        const words = ($('readerArticle').innerText || '').trim().split(/\s+/).filter(Boolean).length;
-        $('readingTimeBadge').textContent = Math.max(1, Math.round(words / 180)) + ' د قراءة';
-      }
-
-      async function openInReader(title) {
-        pulseLoadBar();
-        switchView('reader');
-        $('readerQueryIn').value = title;
-        $('readerAssistBox').classList.add('hidden');
-        $('readerArticle').innerHTML = '<p class="text-xs text-[var(--text-muted)]">جاري تحميل المقال...</p>';
-        try {
-          const lang = state.readerLang || 'ar';
-          const res = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${encodeURIComponent(title)}&format=json&origin=*&redirects=1`);
-          const data = await res.json();
-          const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
-          const page = pages[0];
-          if (!page || page.missing) { $('readerArticle').innerHTML = '<p class="text-xs text-[var(--danger)]">لم يتم العثور على مقال بهذا العنوان.</p>'; return; }
-          const paras = (page.extract || '').split(/\n+/).filter(p => p.trim().length > 20).slice(0, 24);
-          $('readerArticle').setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-          $('readerArticle').innerHTML = `
-            <h1 class="text-2xl font-bold mb-4 text-[var(--accent)]">${escapeHtml(page.title)}</h1>
-            ${paras.map(p => `<p class="mb-3.5">${escapeHtml(p)}</p>`).join('')}
-          `;
-          updateReadingTime();
-          const tab = getActiveTab();
-          tab.title = page.title;
-          tab.url = `https://${lang}.wikipedia.org/wiki/` + encodeURIComponent(page.title);
-          $('addrInput').value = tab.url;
-          recordVisit(page.title, tab.url);
-          renderTabs(); saveState();
-        } catch (e) { $('readerArticle').innerHTML = '<p class="text-xs text-[var(--danger)]">تعذر جلب المقال.</p>'; }
-      }
-
-      function summarizeLocally(text) {
-        const clean = (text || $('readerArticle').innerText || '').trim();
-        const sentences = clean.split(/(?<=[.!؟\n])\s+/).map(s => s.trim()).filter(s => s.length > 35);
-        return sentences.length ? sentences.slice(0, 4) : ['النص قصير جداً للتلخيص.'];
-      }
-      async function translateText(text) {
-        const sample = (text || $('readerArticle').innerText || '').trim().slice(0, 450);
-        if (!sample) return 'لا يوجد نص للترجمة.';
-        const isAr = /[\u0600-\u06FF]/.test(sample);
-        try {
-          const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(sample)}&langpair=${isAr ? 'ar|en' : 'en|ar'}`);
-          const d = await res.json();
-          if (d.responseData && d.responseData.translatedText) return d.responseData.translatedText;
-        } catch (e) {}
-        return 'تعذرت الترجمة المباشرة حالياً.';
-      }
-      function speakText(text) {
-        if (!('speechSynthesis' in window)) { showToast('القراءة الصوتية غير مدعومة هنا'); return; }
-        window.speechSynthesis.cancel();
-        const sample = (text || $('readerArticle').innerText || '').trim().slice(0, 900);
-        if (!sample) return;
-        const u = new SpeechSynthesisUtterance(sample);
-        u.lang = /[\u0600-\u06FF]/.test(sample) ? 'ar-SA' : 'en-US';
-        window.speechSynthesis.speak(u);
-        showToast('بدأت القراءة الصوتية — اضغط مجدداً للإيقاف');
-      }
-
-      // Find on Page
-      let findMatches = [], findIdx = -1;
-      function clearFindHighlights() {
-        document.querySelectorAll('mark.find-hl').forEach(m => { const p = m.parentNode; p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); });
-        findMatches = []; findIdx = -1; $('findCounter').textContent = '0 / 0';
-      }
-      function runFindOnPage(term) {
-        clearFindHighlights();
-        if (!term || term.length < 2) return;
-        const walker = document.createTreeWalker($('readerArticle'), NodeFilter.SHOW_TEXT);
-        const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
-        const regex = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-        nodes.forEach(node => {
-          if (!regex.test(node.nodeValue)) return;
-          const frag = document.createDocumentFragment();
-          let last = 0;
-          node.nodeValue.replace(regex, (match, offset) => {
-            if (offset > last) frag.appendChild(document.createTextNode(node.nodeValue.slice(last, offset)));
-            const mark = document.createElement('mark'); mark.className = 'find-hl'; mark.textContent = match;
-            frag.appendChild(mark); findMatches.push(mark); last = offset + match.length;
-          });
-          if (last < node.nodeValue.length) frag.appendChild(document.createTextNode(node.nodeValue.slice(last)));
-          node.parentNode.replaceChild(frag, node);
-        });
-        if (findMatches.length) { findIdx = 0; focusFindMatch(); }
-      }
-      function focusFindMatch() {
-        findMatches.forEach((m, i) => m.classList.toggle('current', i === findIdx));
-        if (findMatches[findIdx]) { findMatches[findIdx].scrollIntoView({ behavior: 'smooth', block: 'center' }); $('findCounter').textContent = `${findIdx + 1} / ${findMatches.length}`; }
-      }
-
-      // Video Assistant Pro: Gestures + Subtitles (.srt/.vtt) + Audio EQ + Resume Memory
-      const vid = $('cinemaVideo');
-      let hudTimer = null, speedIdx = 1, fitIdx = 0, eqIdx = 0, loopA = null, loopB = null, brightVal = 1, currentVidKey = '';
-      const speeds = [0.75, 1, 1.25, 1.5, 2, 2.5];
-      const fits = [{ k: 'contain', l: 'احتواء' }, { k: 'cover', l: 'ملء الشاشة' }, { k: 'fill', l: 'تمدد' }];
-      const eqModes = [
-        { name: 'متوازن', bass: 0, treble: 0 },
-        { name: 'سينما', bass: 6, treble: 3 },
-        { name: 'وضوح الصوت', bass: -3, treble: 6 },
-        { name: 'باس عميق', bass: 10, treble: 0 }
-      ];
-      let audioCtx = null, bassFilter = null, trebleFilter = null;
-
-      function ensureAudioEq() {
-        if (audioCtx) return;
-        try {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const src = audioCtx.createMediaElementSource(vid);
-          bassFilter = audioCtx.createBiquadFilter(); bassFilter.type = 'lowshelf'; bassFilter.frequency.value = 200;
-          trebleFilter = audioCtx.createBiquadFilter(); trebleFilter.type = 'highshelf'; trebleFilter.frequency.value = 3000;
-          src.connect(bassFilter); bassFilter.connect(trebleFilter); trebleFilter.connect(audioCtx.destination);
-        } catch (e) {}
-      }
-
-      function showHud(txt) {
-        $('gestureHudText').textContent = txt;
-        $('gestureHud').style.opacity = '1';
-        clearTimeout(hudTimer);
-        hudTimer = setTimeout(() => $('gestureHud').style.opacity = '0', 950);
-      }
-
-      function setupVideoGestures() {
-        let lastTapR = 0, lastTapL = 0;
-        $('zoneRight').addEventListener('click', () => {
-          const now = Date.now();
-          if (now - lastTapR < 320) { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10); showHud('+10 ثوانٍ'); }
-          lastTapR = now;
-        });
-        $('zoneLeft').addEventListener('click', () => {
-          const now = Date.now();
-          if (now - lastTapL < 320) { vid.currentTime = Math.max(0, vid.currentTime - 10); showHud('-10 ثوانٍ'); }
-          lastTapL = now;
-        });
-        function bindSwipe(el, type) {
-          let startY = null;
-          el.addEventListener('pointerdown', (e) => { startY = e.clientY; });
-          el.addEventListener('pointermove', (e) => {
-            if (startY === null) return;
-            const dy = startY - e.clientY;
-            if (Math.abs(dy) < 18) return;
-            startY = e.clientY;
-            if (type === 'brightness') {
-              brightVal = Math.max(0.35, Math.min(1.6, brightVal + (dy > 0 ? 0.08 : -0.08)));
-              vid.style.filter = `brightness(${brightVal.toFixed(2)})`;
-              showHud(`السطوع ${Math.round(brightVal * 100)}%`);
-            } else {
-              vid.volume = Math.max(0, Math.min(1, vid.volume + (dy > 0 ? 0.08 : -0.08)));
-              showHud(`الصوت ${Math.round(vid.volume * 100)}%`);
-            }
-          });
-          el.addEventListener('pointerup', () => { startY = null; });
-          el.addEventListener('pointerleave', () => { startY = null; });
-        }
-        bindSwipe($('zoneRight'), 'brightness');
-        bindSwipe($('zoneLeft'), 'volume');
-        vid.addEventListener('timeupdate', () => {
-          if (loopA !== null && loopB !== null && vid.currentTime >= loopB) vid.currentTime = loopA;
-          if (currentVidKey && Math.floor(vid.currentTime) % 5 === 0) {
-            state.videoResumeMap[currentVidKey] = Math.floor(vid.currentTime);
-            saveState();
-          }
-        });
-      }
-
-      // Downloads & Media Search
-      function logDownload(name, url, type) {
-        if (!state.secretMode) {
-          state.downloadsLog.unshift({ name, url, type, time: new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) });
-          state.downloadsLog = state.downloadsLog.slice(0, 20);
-          applySettingsToDOM(); saveState();
-        }
-      }
-      function renderDownloadsLog() {
-        const list = $('downloadsLogList');
-        if (!state.downloadsLog.length) { list.textContent = 'لا توجد تنزيلات مسجلة بعد.'; return; }
-        list.innerHTML = '';
-        state.downloadsLog.forEach(item => {
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-[var(--bg-elev)] border border-[var(--border)]';
-          row.innerHTML = `<div class="min-w-0"><div class="text-xs font-medium text-[var(--text)] truncate">${escapeHtml(item.name)}</div><div class="text-[10px] text-[var(--text-muted)]">${escapeHtml(item.type)} • ${escapeHtml(item.time)}</div></div><a href="${item.url}" target="_blank" rel="noopener" download class="btn-ghost !py-1 !px-2 !text-[10px] shrink-0">فتح</a>`;
-          list.appendChild(row);
-        });
-      }
-
-      async function runMediaSearch() {
-        const q = $('mediaSearchIn').value.trim(); if (!q) return;
-        pulseLoadBar();
-        const type = $('mediaTypeSel').value;
-        const grid = $('mediaResultsGrid');
-        grid.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-[var(--text-muted)]">جاري جلب الملفات بأعلى جودة...</div>';
-        try {
-          if (type === 'image') {
-            const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=9&prop=imageinfo&iiprop=url|size&iiurlwidth=640&format=json&origin=*`;
-            const res = await fetch(url);
-            const data = await res.json();
-            const valid = (data.query && data.query.pages ? Object.values(data.query.pages) : []).filter(p => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].thumburl);
-            if (!valid.length) { grid.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-[var(--text-muted)]">لا توجد صور مطابقة.</div>'; return; }
-            grid.innerHTML = '';
-            valid.forEach(p => {
-              const info = p.imageinfo[0];
-              const title = p.title.replace(/^File:/, '').replace(/\.[^.]+$/, '');
-              const card = document.createElement('div');
-              card.className = 'card overflow-hidden flex flex-col';
-              card.innerHTML = `<img src="${info.thumburl}" alt="${escapeHtml(title)}" class="w-full h-44 object-cover bg-black/30" loading="lazy" /><div class="p-3 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-semibold truncate">${escapeHtml(title)}</div><div class="text-[10px] text-[var(--text-muted)]">${info.width || ''}×${info.height || ''} HD</div></div><a href="${info.url}" target="_blank" rel="noopener" download class="btn-primary !py-1.5 !px-2.5 !text-[11px] shrink-0">تنزيل HD</a></div>`;
-              card.querySelector('a').onclick = () => logDownload(title, info.url, 'صورة HD');
-              grid.appendChild(card);
-            });
-          } else {
-            const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=9`);
-            const data = await res.json();
-            const items = data.results || [];
-            if (!items.length) { grid.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-[var(--text-muted)]">لا توجد نتائج صوتية.</div>'; return; }
-            grid.innerHTML = '';
-            items.forEach(it => {
-              const card = document.createElement('div');
-              card.className = 'card p-3.5 flex flex-col gap-2.5';
-              card.innerHTML = `<div class="flex items-center gap-3"><img src="${it.artworkUrl100}" alt="" class="w-12 h-12 rounded-xl object-cover" /><div class="min-w-0"><div class="text-xs font-bold truncate">${escapeHtml(it.trackName || '')}</div><div class="text-[11px] text-[var(--text-muted)] truncate">${escapeHtml(it.artistName || '')}</div></div></div><audio controls src="${it.previewUrl}" class="w-full h-8"></audio><a href="${it.previewUrl}" target="_blank" rel="noopener" download class="btn-ghost !text-[11px] w-full">تنزيل المقطع الصوتي</a>`;
-              card.querySelector('a').onclick = () => logDownload(it.trackName || 'مقطع صوتي', it.previewUrl, 'صوت');
-              grid.appendChild(card);
-            });
-          }
-        } catch (e) { grid.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-[var(--danger)]">تعذر الاتصال حالياً.</div>'; }
-      }
-
-      // Add-ons
-      function renderAddons() {
-        const list = $('addonsList');
-        list.innerHTML = '';
-        ADDON_DEFS.forEach(a => {
-          const on = !!state.addons[a.id];
-          const row = document.createElement('div');
-          row.className = 'card p-3.5 flex items-center justify-between gap-3';
-          row.innerHTML = `<div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl bg-[var(--bg-elev)] border border-[var(--border)] flex items-center justify-center text-[var(--accent)] shrink-0"><i data-lucide="${a.icon}" class="w-4 h-4"></i></div><div class="min-w-0"><div class="text-xs font-bold">${escapeHtml(a.name)}</div><div class="text-[11px] text-[var(--text-muted)]">${escapeHtml(a.desc)}</div></div></div><div class="switch ${on ? 'on' : ''}" data-addon-toggle="${a.id}"></div>`;
-          row.querySelector('[data-addon-toggle]').onclick = () => {
-            state.addons[a.id] = !state.addons[a.id];
-            applySettingsToDOM(); renderAddons(); saveState();
-            showToast(state.addons[a.id] ? `تم تفعيل ${a.name}` : `تم إيقاف ${a.name}`);
-          };
-          list.appendChild(row);
-        });
-        lucide.createIcons();
-      }
-
-      // Quick Menu
-      let customizingMenu = false;
-      function renderQuickMenu() {
-        const grid = $('quickMenuGrid');
-        grid.innerHTML = '';
-        $('customizeHint').classList.toggle('hidden', !customizingMenu);
-        $('btnCustomizeMenuToggle').innerHTML = customizingMenu ? '<i data-lucide="check" class="w-3 h-3"></i> حفظ' : '<i data-lucide="sliders" class="w-3 h-3"></i> تخصيص';
-        const list = customizingMenu ? ALL_MENU_ITEMS : ALL_MENU_ITEMS.filter(i => state.pinnedMenu.includes(i.id));
-        list.forEach(item => {
-          const isPinned = state.pinnedMenu.includes(item.id);
-          const btn = document.createElement('button');
-          btn.className = 'card p-3 flex flex-col items-center justify-center gap-2 text-center hover:border-[var(--accent)] ' + (customizingMenu && !isPinned ? 'opacity-40' : '');
-          btn.innerHTML = `<i data-lucide="${item.icon}" class="w-4 h-4 text-[var(--accent)]"></i><span class="text-[11px] font-medium">${item.label}</span>`;
-          btn.onclick = () => {
-            if (customizingMenu) {
-              if (isPinned) state.pinnedMenu = state.pinnedMenu.filter(x => x !== item.id);
-              else state.pinnedMenu.push(item.id);
-              renderQuickMenu(); saveState(); return;
-            }
-            closeModal('quickMenuModal'); handleMenuAction(item.id);
-          };
-          grid.appendChild(btn);
-        });
-        lucide.createIcons();
-      }
-
-      function handleMenuAction(id) {
-        if (id === 'adblock') openDrawer('privacyDrawer');
-        else if (id === 'addons') { renderAddons(); openModal('addonsModal'); }
-        else if (id === 'library') { renderLibrary(); openDrawer('libraryDrawer'); }
-        else if (id === 'web') switchView('web');
-        else if (id === 'find') { switchView('reader'); $('findBar').classList.add('open'); $('findInput').focus(); }
-        else if (id === 'desktop') { state.mobileSim = !state.mobileSim; applySettingsToDOM(); saveState(); showToast(state.mobileSim ? 'وضع الجوال' : 'وضع سطح المكتب'); }
-        else if (id === 'reader') switchView('reader');
-        else if (id === 'assist') openDrawer('assistDrawer');
-        else if (id === 'secret') toggleSecretMode();
-        else if (id === 'split') switchView('split');
-        else if (id === 'video') switchView('video');
-        else if (id === 'media') switchView('media');
-        else if (id === 'barpos') { state.barPos = state.barPos === 'top' ? 'bottom' : 'top'; applySettingsToDOM(); saveState(); showToast(state.barPos === 'bottom' ? 'الشريط في الأسفل' : 'الشريط في الأعلى'); }
-        else if (id === 'fullscreen') { state.fullscreen = !state.fullscreen; applySettingsToDOM(); }
-        else if (id === 'share') copyCurrentUrl();
-        else if (id === 'settings') openModal('settingsModal');
-      }
-
-      function renderCommandPalette(filter = '') {
-        const list = $('cmdList');
-        list.innerHTML = '';
-        const q = filter.trim().toLowerCase();
-        ALL_MENU_ITEMS.filter(i => !q || i.label.toLowerCase().includes(q) || i.id.includes(q)).forEach(item => {
-          const btn = document.createElement('button');
-          btn.className = 'w-full card p-2.5 flex items-center gap-2.5 text-xs hover:border-[var(--accent)] text-right';
-          btn.innerHTML = `<i data-lucide="${item.icon}" class="w-4 h-4 text-[var(--accent)]"></i><span>${item.label}</span>`;
-          btn.onclick = () => { closeModal('cmdModal'); handleMenuAction(item.id); };
-          list.appendChild(btn);
-        });
-        lucide.createIcons();
-      }
-
-      function toggleSecretMode() {
-        if (!state.secretMode && state.secretPin) {
-          openInputDialog('فتح الوضع السري المحمي', [{ type: 'password', placeholder: 'أدخل رمز PIN' }], ([entered]) => {
-            if (entered !== state.secretPin) { showToast('الرمز غير صحيح'); return; }
-            state.secretMode = true; applySettingsToDOM(); switchTab(activeSecretTabId); showToast('تم تفعيل الوضع السري المعزول');
-          });
-          return;
-        }
-        state.secretMode = !state.secretMode;
-        if (!state.secretMode) {
-          secretTabs = [{ id: 'st1', title: 'تبويب سري', view: 'home', url: 'mihwar://secret', locked: false, groupId: 'g1', zoom: 100 }];
-          activeSecretTabId = 'st1';
-          showToast('تم الخروج من الوضع السري ومسح تبويباته');
-        } else showToast('تم تفعيل الوضع السري المعزول');
-        applySettingsToDOM(); switchTab(currentActiveTabId());
-      }
-
-      function copyCurrentUrl() {
-        const val = $('addrInput').value.trim() || getActiveTab().url;
-        if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
-        showToast('تم نسخ الرابط');
-      }
-
-      function renderWhitelist() {
-        const el = $('whitelistContainer');
-        if (!state.whitelist.length) { el.textContent = 'لا توجد مواقع مستثناة حالياً.'; return; }
-        el.innerHTML = '';
-        state.whitelist.forEach((host, idx) => {
-          const chip = document.createElement('span');
-          chip.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--bg-elev)] border border-[var(--border)] text-[var(--text)]';
-          chip.innerHTML = `${escapeHtml(host)} <button class="text-[var(--danger)]">×</button>`;
-          chip.querySelector('button').onclick = () => { state.whitelist.splice(idx, 1); renderWhitelist(); saveState(); };
-          el.appendChild(chip);
-        });
-      }
-
-      function updateClock() {
-        const now = new Date();
-        $('homeClock').textContent = now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
-        $('homeDate').textContent = now.toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' });
-      }
-      async function fetchWeather() {
-        try {
-          const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=24.7136&longitude=46.6753&current=temperature_2m&timezone=Asia%2FRiyadh');
-          const d = await res.json();
-          if (d.current) $('weatherText').textContent = `الرياض • ${Math.round(d.current.temperature_2m)}°م`;
-        } catch (e) { $('weatherText').textContent = 'الرياض'; }
-      }
-
-      function openModal(id) { $(id).classList.add('open'); }
-      function closeModal(id) { $(id).classList.remove('open'); }
-      function openDrawer(id) { $(id).classList.add('open'); }
-      function closeDrawer(id) { $(id).classList.remove('open'); }
-      function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
-
-      // Bindings
-      $('btnNewTab').onclick = () => addTab('home', state.secretMode ? 'تبويب سري' : 'تبويب جديد', 'mihwar://home');
-      $('btnModalNewTab').onclick = () => { addTab('home', state.secretMode ? 'تبويب سري' : 'تبويب جديد', 'mihwar://home'); renderTabsManager(); };
-      $('btnTabsGrid').onclick = () => { renderTabsManager(); openModal('tabsModal'); };
-      $('btnSecretToggle').onclick = toggleSecretMode;
-      $('btnCmdPalette').onclick = () => { renderCommandPalette(''); openModal('cmdModal'); setTimeout(() => $('cmdSearchIn').focus(), 40); };
-      $('cmdSearchIn').addEventListener('input', (e) => renderCommandPalette(e.target.value));
-      $('btnHome').onclick = () => switchView('home');
-      $('btnBack').onclick = () => switchView('home');
-      $('btnRefresh').onclick = () => { pulseLoadBar(); fetchWeather(); showToast('تم التحديث'); };
-      $('btnCopyUrl').onclick = copyCurrentUrl;
-      $('btnAddrReader').onclick = () => switchView('reader');
-      $('btnShieldBadge').onclick = () => openDrawer('privacyDrawer');
-      $('btnBrowsingAssist').onclick = () => openDrawer('assistDrawer');
-      $('btnSplitToggle').onclick = () => switchView(getActiveTab().view === 'split' ? 'home' : 'split');
-      $('btnQuickMenu').onclick = () => { customizingMenu = false; renderQuickMenu(); openModal('quickMenuModal'); };
-      $('btnCustomizeMenuToggle').onclick = () => { customizingMenu = !customizingMenu; renderQuickMenu(); };
-      $('bgAudioPill').onclick = () => switchView('video');
-      $('btnEnterFullscreen').onclick = () => { state.fullscreen = true; applySettingsToDOM(); };
-      $('btnExitFullscreen').onclick = () => { state.fullscreen = false; applySettingsToDOM(); };
-
-      // Mobile Dock bindings
-      $('mobHome').onclick = () => switchView('home');
-      $('mobReader').onclick = () => switchView('reader');
-      $('mobVideo').onclick = () => switchView('video');
-      $('mobTabs').onclick = () => { renderTabsManager(); openModal('tabsModal'); };
-      $('mobMenu').onclick = () => { customizingMenu = false; renderQuickMenu(); openModal('quickMenuModal'); };
-
-      // Save to Read Later
-      $('btnSaveReadLater').onclick = () => {
-        const t = getActiveTab();
-        if (!state.readLater.some(r => r.title === t.title)) {
-          state.readLater.unshift({ title: t.title, url: t.url });
-          saveState();
-          showToast('تم الحفظ في قائمة القراءة لاحقاً');
-        } else showToast('محفوظ مسبقاً في قائمة القراءة');
-      };
-
-      // Live Web quick buttons
-      $('btnWebQuickWiki').onclick = () => openInLiveWeb('https://ar.m.wikipedia.org', 'ويكيبيديا');
-      $('btnWebQuickMap').onclick = () => openInLiveWeb('https://www.openstreetmap.org/export/embed.html?bbox=46.50%2C24.55%2C46.90%2C24.88&layer=mapnik', 'خريطة الرياض');
-      $('btnWebQuickArchive').onclick = () => openInLiveWeb('https://archive.org', 'Archive.org');
-
-      $('btnAddBookmarkChip').onclick = () => {
-        const t = getActiveTab();
-        openInputDialog('إضافة لشريط الإشارات المرجعية', [
-          { placeholder: 'الاسم', value: t.title },
-          { type: 'url', placeholder: 'الرابط', value: t.url.startsWith('http') ? t.url : 'https://' }
-        ], ([name, url]) => {
-          if (name && url) { state.bookmarks.push({ name, url }); renderBookmarksBar(); saveState(); showToast('تم الحفظ'); }
-        });
-      };
-
-      $('btnEngineCycle').onclick = () => { state.engineIdx = (state.engineIdx + 1) % state.engines.length; renderSearchEngines(); saveState(); };
-      $('addrInput').addEventListener('focus', () => { renderAddrFavs(); $('addrDropdown').classList.add('open'); });
-      document.addEventListener('click', (e) => { if (!e.target.closest('#omnibox')) $('addrDropdown').classList.remove('open'); });
-      $('addrInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); performSearch($('addrInput').value); } });
-      $('btnEditFavsMode').onclick = () => { editFavsMode = !editFavsMode; renderAddrFavs(); };
-      $('btnAddCurrentFav').onclick = () => {
-        openInputDialog('إضافة لمفضلة شريط العنوان', [{ placeholder: 'اسم الموقع' }, { type: 'url', placeholder: 'الرابط (https://...)', value: 'https://' }], ([name, url]) => {
-          if (name && url) { state.addrFavs.push({ name, url }); renderAddrFavs(); saveState(); showToast('تمت الإضافة'); }
-        });
-      };
-
-      $('homeSearchForm').addEventListener('submit', (e) => { e.preventDefault(); performSearch($('homeSearchInput').value); });
-      $('btnClearResults').onclick = () => $('searchResultsBox').classList.add('hidden');
-      $('btnAddSiteModal').onclick = () => {
-        openInputDialog('إضافة موقع للمساحة الحالية', [{ placeholder: 'اسم الموقع' }, { type: 'url', placeholder: 'الرابط (https://...)', value: 'https://' }], ([name, url]) => {
-          if (name && url) {
-            state.spaces[state.activeSpace].sites.push({ name, url: /^https?:\/\//i.test(url) ? url : 'https://' + url, icon: 'globe' });
-            renderSpaces(); saveState(); showToast('تمت الإضافة');
-          }
-        });
-      };
-
-      document.querySelectorAll('.side-rail [data-view]').forEach(btn => { btn.onclick = () => switchView(btn.dataset.view); });
-      $('railLibrary').onclick = () => { renderLibrary(); openDrawer('libraryDrawer'); };
-      $('btnOpenLibraryFromHome').onclick = () => { activeLibTab = 'history'; renderLibrary(); openDrawer('libraryDrawer'); };
-      document.querySelectorAll('[data-lib-tab]').forEach(b => { b.onclick = () => { activeLibTab = b.dataset.libTab; renderLibrary(); }; });
-      $('railAddons').onclick = () => { renderAddons(); openModal('addonsModal'); };
-      $('railPrivacy').onclick = () => openDrawer('privacyDrawer');
-      $('railSettings').onclick = () => openModal('settingsModal');
-      $('btnOpenPrivacyFromHome').onclick = () => openDrawer('privacyDrawer');
-
-      function toggleDayNight() { state.mode = state.mode === 'dark' ? 'light' : 'dark'; applySettingsToDOM(); saveState(); }
-      $('btnDayNight').onclick = toggleDayNight;
-      $('btnSettingsDayNight').onclick = toggleDayNight;
-
-      // Settings
-      $('btnBarTop').onclick = () => { state.barPos = 'top'; applySettingsToDOM(); saveState(); };
-      $('btnBarBottom').onclick = () => { state.barPos = 'bottom'; applySettingsToDOM(); saveState(); };
-      $('swTabBar').onclick = () => { state.showTabBar = !state.showTabBar; applySettingsToDOM(); saveState(); };
-      $('swBookmarksBar').onclick = () => { state.showBookmarksBar = !state.showBookmarksBar; applySettingsToDOM(); saveState(); };
-      $('swScrollBtns').onclick = () => { state.showScrollBtns = !state.showScrollBtns; applySettingsToDOM(); saveState(); };
-      $('swHomeWidgets').onclick = () => { state.showHomeWidgets = !state.showHomeWidgets; applySettingsToDOM(); saveState(); };
-      $('swQuickAccess').onclick = () => { state.showQuickAccess = !state.showQuickAccess; applySettingsToDOM(); saveState(); };
-      $('swOpenInBrowser').onclick = () => { state.openInBrowser = !state.openInBrowser; applySettingsToDOM(); saveState(); };
-      $('swBlockNotifs').onclick = () => { state.blockNotifs = !state.blockNotifs; applySettingsToDOM(); saveState(); };
-      $('swPromptDl').onclick = () => { state.promptDl = !state.promptDl; applySettingsToDOM(); saveState(); };
-      $('swSysFont').onclick = () => { state.sysFont = !state.sysFont; applySettingsToDOM(); saveState(); };
-      $('swContrast').onclick = () => { state.highContrast = !state.highContrast; applySettingsToDOM(); saveState(); };
-      $('swAdBlock').onclick = () => { state.addons.adblock = !state.addons.adblock; applySettingsToDOM(); saveState(); };
-      $('swAntiTrack').onclick = () => { state.addons.antitrack = !state.addons.antitrack; applySettingsToDOM(); saveState(); };
-      document.querySelectorAll('[data-set-palette]').forEach(b => { b.onclick = () => { state.palette = b.dataset.setPalette; state.mode = 'dark'; applySettingsToDOM(); saveState(); }; });
-
-      $('btnAddCustomEngine').onclick = () => {
-        openInputDialog('إضافة محرك بحث مخصص', [
-          { placeholder: 'الاسم (مثلاً: DuckDuckGo)' },
-          { type: 'url', placeholder: 'رابط البحث مع {q} (مثل: https://duckduckgo.com/?q={q})' }
-        ], ([name, urlTpl]) => {
-          if (name && urlTpl && urlTpl.includes('{q}')) { state.engines.push({ id: 'eng_' + Date.now(), name, icon: 'search', urlTpl }); renderSearchEngines(); saveState(); showToast('تمت الإضافة'); }
-          else if (name) showToast('ضع {q} مكان كلمة البحث في الرابط');
-        });
-      };
-      $('btnSetSecretPin').onclick = () => {
-        openInputDialog('رمز قفل الوضع السري', [{ type: 'password', placeholder: '4 أرقام (أو فارغ للإلغاء)', value: state.secretPin }], ([pin]) => {
-          state.secretPin = pin; saveState(); showToast(pin ? 'تم تعيين الرمز' : 'تم إلغاء القفل');
-        });
-      };
-
-      $('btnExportSync').onclick = () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mihwar-sync-backup.json'; a.click();
-        showToast('تم تصدير ملف المزامنة');
-      };
-      $('importSyncInput').addEventListener('change', (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
-          try { state = Object.assign(state, JSON.parse(r.result)); saveState(); renderTabs(); renderSearchEngines(); renderSpaces(); renderMostVisited(); applySettingsToDOM(); showToast('تمت المزامنة بنجاح'); }
-          catch (err) { showToast('ملف غير صالح'); }
-        };
-        r.readAsText(f);
-      });
-      $('btnClearAllData').onclick = () => {
-        state.mostVisited = []; state.historyLog = []; state.downloadsLog = [];
-        renderMostVisited(); applySettingsToDOM(); saveState(); showToast('تم مسح السجل والبيانات');
-      };
-
-      // Tabs Modal
-      $('btnTabViewToggle').onclick = () => { const o = ['grid', 'list', 'stack']; state.tabViewMode = o[(o.indexOf(state.tabViewMode) + 1) % 3]; renderTabsManager(); saveState(); };
-      $('btnNewGroup').onclick = () => {
-        openInputDialog('مجموعة تبويبات جديدة', [{ placeholder: 'اسم المجموعة' }], ([name]) => {
-          if (name) { const c = ['#D4B895', '#7FB69E', '#B7A2DC', '#E09F7D']; state.groups.push({ id: 'g_' + Date.now(), name, color: c[state.groups.length % c.length] }); renderTabsManager(); saveState(); }
-        });
-      };
-      $('btnCloseUnlockedTabs').onclick = () => {
-        const list = currentTabList().filter(t => t.locked);
-        const fb = [{ id: 't1', title: state.secretMode ? 'تبويب سري' : 'الرئيسية', view: 'home', url: 'mihwar://home', locked: false, groupId: 'g1', zoom: 100 }];
-        if (state.secretMode) { secretTabs = list.length ? list : fb; activeSecretTabId = secretTabs[0].id; }
-        else { state.tabs = list.length ? list : fb; state.activeTabId = state.tabs[0].id; }
-        switchTab(currentActiveTabId()); renderTabsManager();
-      };
-
-      // Zoom
-      $('btnZoomIn').onclick = () => { applyZoom((getActiveTab().zoom || 100) + 10); saveState(); };
-      $('btnZoomOut').onclick = () => { applyZoom((getActiveTab().zoom || 100) - 10); saveState(); };
-      $('btnZoomReset').onclick = () => { applyZoom(100); saveState(); };
-
-      // Reader Controls
-      $('btnReaderLangToggle').onclick = () => { state.readerLang = state.readerLang === 'ar' ? 'en' : 'ar'; applySettingsToDOM(); saveState(); showToast(state.readerLang === 'ar' ? 'تم التحويل لويكيبيديا العربية' : 'Switched to English Wikipedia'); };
-      $('btnReaderFetch').onclick = () => { if ($('readerQueryIn').value.trim()) openInReader($('readerQueryIn').value.trim()); };
-      $('readerQueryIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnReaderFetch').click(); });
-      let readerFontSize = 15;
-      $('btnFontPlus').onclick = () => { readerFontSize = Math.min(24, readerFontSize + 2); $('readerArticle').style.fontSize = readerFontSize + 'px'; };
-      $('btnFontMinus').onclick = () => { readerFontSize = Math.max(12, readerFontSize - 2); $('readerArticle').style.fontSize = readerFontSize + 'px'; };
-      $('btnReaderSpeak').onclick = () => { if ('speechSynthesis' in window && window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); showToast('تم إيقاف القراءة الصوتية'); } else speakText(); };
-      $('btnReaderExportHtml').onclick = () => {
-        const content = `<!DOCTYPE html><html lang="${state.readerLang}" dir="${state.readerLang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="UTF-8"><title>${escapeHtml(getActiveTab().title)}</title><style>body{max-width:740px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;line-height:1.9;background:#0D131F;color:#F2ECE1}</style></head><body>${$('readerArticle').innerHTML}  <script>
-    // Native Android Bridge Hook: routes external URLs & downloads to real Android WebView + DownloadManager
-    (function () {
-      if (!window.MihwarNative) return;
-      const origOpen = window.open;
-      window.open = function (url) {
-        if (url && /^https?:\/\//i.test(url)) {
-          window.MihwarNative.openUrl(url);
-          return null;
-        }
-        return origOpen.apply(window, arguments);
-      };
-      document.addEventListener('click', function (e) {
-        const a = e.target.closest('a[href]');
-        if (!a) return;
-        const href = a.getAttribute('href') || '';
-        if (!/^https?:\/\//i.test(href)) return;
-        e.preventDefault();
-        if (a.hasAttribute('download')) {
-          window.MihwarNative.downloadUrl(href, a.getAttribute('download') || '');
-        } else {
-          window.MihwarNative.openUrl(href);
-        }
-      }, true);
-      window.__syncNativeStats = function (ads, trackers) {
-        const topEl = document.getElementById('blockedCountTop');
-        const adEl = document.getElementById('statAdsBlocked');
-        const trEl = document.getElementById('statTrackersBlocked');
-        if (topEl) topEl.textContent = (ads + trackers);
-        if (adEl) adEl.textContent = ads;
-        if (trEl) trEl.textContent = trackers;
-      };
-    })();
-  <\/script>
-</body></html>`;
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type: 'text/html' })); a.download = 'mihwar-article.html'; a.click();
-        showToast('تم حفظ المقال للقراءة بدون إنترنت');
-      };
-      $('btnReaderFind').onclick = () => { $('findBar').classList.add('open'); $('findInput').focus(); };
-      $('btnFindClose').onclick = () => { $('findBar').classList.remove('open'); clearFindHighlights(); };
-      $('findInput').addEventListener('input', (e) => runFindOnPage(e.target.value));
-      $('btnFindNext').onclick = () => { if (findMatches.length) { findIdx = (findIdx + 1) % findMatches.length; focusFindMatch(); } };
-      $('btnFindPrev').onclick = () => { if (findMatches.length) { findIdx = (findIdx - 1 + findMatches.length) % findMatches.length; focusFindMatch(); } };
-      $('btnReaderSummarize').onclick = () => {
-        const pts = summarizeLocally();
-        $('readerAssistTitle').innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> أهم النقاط';
-        $('readerAssistContent').innerHTML = '<ul class="list-disc pr-4 space-y-1">' + pts.map(p => `<li>${escapeHtml(p)}</li>`).join('') + '</ul>';
-        $('readerAssistBox').classList.remove('hidden'); lucide.createIcons();
-      };
-      $('btnReaderTranslate').onclick = async () => {
-        $('readerAssistTitle').innerHTML = '<i data-lucide="languages" class="w-3.5 h-3.5"></i> ترجمة فورية';
-        $('readerAssistContent').textContent = 'جاري الترجمة...';
-        $('readerAssistBox').classList.remove('hidden'); lucide.createIcons();
-        $('readerAssistContent').textContent = await translateText();
-      };
-      $('btnCloseAssistBox').onclick = () => $('readerAssistBox').classList.add('hidden');
-
-      // Highlight Selection Popup
-      let selectedPhrase = '';
-      document.addEventListener('mouseup', () => {
-        const sel = window.getSelection();
-        const txt = sel ? sel.toString().trim() : '';
-        const pop = $('selectionPopup');
-        if (txt.length > 1 && txt.length < 320) {
-          selectedPhrase = txt;
-          const rect = sel.getRangeAt(0).getBoundingClientRect();
-          pop.style.top = Math.max(10, rect.top - 48) + 'px';
-          pop.style.left = Math.max(10, Math.min(window.innerWidth - 360, rect.left)) + 'px';
-          pop.classList.add('open');
-        } else pop.classList.remove('open');
-      });
-      $('selSearch').onclick = () => { $('selectionPopup').classList.remove('open'); $('homeSearchInput').value = selectedPhrase; performSearch(selectedPhrase); };
-      $('selSummarize').onclick = () => { $('selectionPopup').classList.remove('open'); openDrawer('assistDrawer'); appendAssistMsg('أنت', 'لخّص: ' + selectedPhrase.slice(0, 80)); appendAssistMsg('مِحْوَر', summarizeLocally(selectedPhrase).join(' • ')); };
-      $('selTranslate').onclick = async () => { $('selectionPopup').classList.remove('open'); openDrawer('assistDrawer'); appendAssistMsg('أنت', 'ترجم: ' + selectedPhrase.slice(0, 80)); appendAssistMsg('مِحْوَر', await translateText(selectedPhrase)); };
-      $('selHighlight').onclick = () => {
-        $('selectionPopup').classList.remove('open');
-        state.highlights.unshift({ text: selectedPhrase, source: getActiveTab().title, time: new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) });
-        saveState(); showToast('تم حفظ الاقتباس في مكتبتك');
-      };
-      $('selSpeak').onclick = () => { $('selectionPopup').classList.remove('open'); speakText(selectedPhrase); };
-      $('selCopy').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(selectedPhrase).catch(() => {}); $('selectionPopup').classList.remove('open'); showToast('تم النسخ'); };
-
-      // Video Pro Controls (Subtitles + EQ + Resume)
-      $('videoFileInput').addEventListener('change', (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        currentVidKey = f.name;
-        vid.src = URL.createObjectURL(f);
-        vid.onloadedmetadata = () => {
-          const savedT = state.videoResumeMap[currentVidKey];
-          if (savedT && savedT > 5 && savedT < vid.duration - 5) {
-            vid.currentTime = savedT;
-            showToast(`تم استكمال المشاهدة من الدقيقة ${Math.floor(savedT / 60)}:${String(savedT % 60).padStart(2, '0')}`);
-          }
-        };
-        vid.play().catch(() => {});
-      });
-      $('subtitleFileInput').addEventListener('change', (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
-          let txt = r.result || '';
-          if (f.name.toLowerCase().endsWith('.srt')) {
-            txt = 'WEBVTT\n\n' + txt.replace(/\r+/g, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
-          }
-          vid.querySelectorAll('track').forEach(t => t.remove());
-          const track = document.createElement('track');
-          track.kind = 'subtitles'; track.label = 'ترجمة'; track.srclang = 'ar'; track.default = true;
-          track.src = URL.createObjectURL(new Blob([txt], { type: 'text/vtt' }));
-          vid.appendChild(track);
-          showToast('تم تفعيل ملف الترجمة: ' + f.name);
-        };
-        r.readAsText(f);
-      });
-      $('btnLoadVideoUrl').onclick = () => { const u = $('videoUrlInput').value.trim(); if (u) { currentVidKey = u; vid.src = u; vid.play().catch(() => {}); } };
-      $('btnLoadSampleVideo').onclick = () => { currentVidKey = 'sample'; vid.src = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'; vid.play().catch(() => {}); showToast('تم تحميل الفيديو التجريبي'); };
-      $('btnBgPlayToggle').onclick = () => { state.bgPlay = !state.bgPlay; applySettingsToDOM(); saveState(); };
-      $('btnSkipBack').onclick = () => { vid.currentTime = Math.max(0, vid.currentTime - 10); showHud('-10 ثوانٍ'); };
-      $('btnSkipFwd').onclick = () => { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10); showHud('+10 ثوانٍ'); };
-      $('btnSpeedCycle').onclick = () => { speedIdx = (speedIdx + 1) % speeds.length; vid.playbackRate = speeds[speedIdx]; $('btnSpeedCycle').textContent = 'السرعة: ' + speeds[speedIdx] + 'x'; showHud('السرعة ' + speeds[speedIdx] + 'x'); };
-      $('btnFitCycle').onclick = () => { fitIdx = (fitIdx + 1) % fits.length; vid.style.objectFit = fits[fitIdx].k; $('btnFitCycle').textContent = 'المقاس: ' + fits[fitIdx].l; };
-      $('btnEqCycle').onclick = () => {
-        ensureAudioEq();
-        eqIdx = (eqIdx + 1) % eqModes.length;
-        const m = eqModes[eqIdx];
-        if (bassFilter && trebleFilter) { bassFilter.gain.value = m.bass; trebleFilter.gain.value = m.treble; }
-        $('btnEqCycle').textContent = 'الصوت: ' + m.name;
-        showHud('معادل الصوت: ' + m.name);
-      };
-      $('btnLockVideoTouch').onclick = () => { $('videoTouchLockOverlay').classList.remove('hidden'); showToast('تم قفل لمس الفيديو'); };
-      $('btnUnlockVideoTouch').onclick = () => { $('videoTouchLockOverlay').classList.add('hidden'); showToast('تم فتح قفل الفيديو'); };
-      $('btnLoopAB').onclick = () => {
-        if (loopA === null) { loopA = vid.currentTime; $('btnLoopAB').textContent = 'نقطة A محددة'; showToast('اضغط مجدداً لتحديد B'); }
-        else if (loopB === null) { loopB = vid.currentTime; $('btnLoopAB').textContent = 'تكرار A-B نشط'; showToast('تكرار المقطع نشط'); }
-        else { loopA = loopB = null; $('btnLoopAB').textContent = 'تكرار A-B'; showToast('تم إلغاء التكرار'); }
-      };
-      $('btnCaptureFrame').onclick = () => {
-        if (!vid.videoWidth) { showToast('شغّل فيديو أولاً'); return; }
-        const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight;
-        c.getContext('2d').drawImage(vid, 0, 0);
-        try { const url = c.toDataURL('image/png'); const a = document.createElement('a'); a.href = url; a.download = 'mihwar-frame.png'; a.click(); logDownload('لقطة فيديو PNG', url, 'صورة PNG'); showToast('تم حفظ اللقطة'); }
-        catch (e) { showToast('يعمل التقاط اللقطة مع فيديوهات جهازك'); }
-      };
-      $('btnPipMode').onclick = async () => {
-        try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await vid.requestPictureInPicture(); }
-        catch (e) { showToast('شغّل الفيديو أولاً لتفعيل النافذة العائمة'); }
-      };
-
-      // Media & Downloads
-      $('btnMediaSearch').onclick = runMediaSearch;
-      $('mediaSearchIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') runMediaSearch(); });
-      $('btnToggleDownloadsLog').onclick = () => $('downloadsLogBox').classList.toggle('hidden');
-      $('btnClearDownloadsLog').onclick = () => { state.downloadsLog = []; applySettingsToDOM(); saveState(); };
-
-      // Split Screen (Supports both Wikipedia articles AND live embeddable URLs!)
-      async function loadSplitContent(query, targetEl) {
-        const q = query.trim(); if (!q) return;
-        pulseLoadBar();
-        if (/^https?:\/\//i.test(q)) {
-          targetEl.innerHTML = `<iframe src="${escapeHtml(q)}" class="w-full h-full min-h-[320px] rounded-lg border-0 bg-white" sandbox="allow-same-origin allow-scripts allow-forms"></iframe>`;
-          return;
-        }
-        targetEl.textContent = 'جاري التحميل...';
-        try {
-          const res = await fetch(`https://${state.readerLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`);
-          const d = await res.json();
-          if (d.extract) targetEl.innerHTML = `<div class="text-sm font-bold text-[var(--accent)] mb-2">${escapeHtml(d.title)}</div><p class="text-[var(--text)] leading-relaxed">${escapeHtml(d.extract)}</p>`;
-          else targetEl.textContent = 'لم يتم العثور على ملخص.';
-        } catch (e) { targetEl.textContent = 'تعذر الجلب حالياً.'; }
-      }
-      $('btnSplitLoadA').onclick = () => loadSplitContent($('splitInputA').value, $('splitBodyA'));
-      $('btnSplitLoadB').onclick = () => loadSplitContent($('splitInputB').value, $('splitBodyB'));
-
-      // Privacy Drawer
-      $('btnWhitelistCurrent').onclick = () => {
-        openInputDialog('استثناء موقع من الحجب', [{ placeholder: 'النطاق (مثل: example.com)' }], ([host]) => {
-          if (host && !state.whitelist.includes(host)) { state.whitelist.push(host); renderWhitelist(); saveState(); showToast('تم استثناء ' + host); }
-        });
-      };
-      $('btnCopyDns').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText('dns.adguard-dns.com').catch(() => {}); showToast('تم نسخ dns.adguard-dns.com'); };
-      $('btnSyncRules').onclick = async () => {
-        $('syncRulesStatus').textContent = 'جاري مزامنة قائمة الحجب...';
-        try {
-          const res = await fetch('https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0&mimetype=plaintext');
-          state.rulesCount = (await res.text()).split('\n').filter(l => l.trim()).length;
-          applySettingsToDOM(); saveState();
-          $('syncRulesStatus').textContent = `تم التحديث: ${state.rulesCount.toLocaleString()} نطاق إعلاني محجوب.`;
-        } catch (e) { $('syncRulesStatus').textContent = 'تعمل القائمة المحلية بنجاح.'; }
-      };
-
-      // Local Assist
-      function appendAssistMsg(sender, text) {
-        const div = document.createElement('div');
-        div.className = 'card p-3 leading-relaxed ' + (sender === 'أنت' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : '');
-        div.innerHTML = `<div class="text-[10px] font-bold text-[var(--accent)] mb-1">${escapeHtml(sender)}</div><div>${escapeHtml(text)}</div>`;
-        $('assistMessages').appendChild(div);
-        $('assistMessages').scrollTop = $('assistMessages').scrollHeight;
-      }
-      $('btnAssistSummarizeNow').onclick = () => { appendAssistMsg('أنت', 'لخّص الصفحة'); appendAssistMsg('مِحْوَر', summarizeLocally().join(' • ')); };
-      $('btnAssistTranslateNow').onclick = async () => { appendAssistMsg('أنت', 'ترجم النص'); appendAssistMsg('مِحْوَر', await translateText(selectedPhrase)); };
-      $('assistForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const q = $('assistInput').value.trim(); if (!q) return;
-        $('assistInput').value = '';
-        appendAssistMsg('أنت', q);
-        if (q.length > 100) appendAssistMsg('مِحْوَر', 'ملخص سريع: ' + summarizeLocally(q).join(' • '));
-        else if (/ترجم|translate/i.test(q)) appendAssistMsg('مِحْوَر', await translateText(q.replace(/ترجم|translate/gi, '').trim()));
-        else if (/netlify|نتفاي|نشر/i.test(q)) appendAssistMsg('مِحْوَر', 'لرفع مشروعك مجاناً على Netlify: افتح مساحة الشغل والتطوير ← Netlify Drop واسحب ملف المشروع.');
-        else if (/github|جيت هاب|apk/i.test(q)) appendAssistMsg('مِحْوَر', 'لبناء APK مجاناً على GitHub Actions: ارفع المشروع على GitHub وحمّل الـ APK من تبويب Actions.');
-        else appendAssistMsg('مِحْوَر', 'الصق أي نص طويل لتلخيصه، أو اكتب "ترجم ..." للترجمة الفورية، أو اضغط Ctrl+K للأوامر السريعة.');
-      });
-
-      // Keyboard Shortcuts (PC + Video)
-      document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-          e.preventDefault(); renderCommandPalette(''); openModal('cmdModal'); setTimeout(() => $('cmdSearchIn').focus(), 40);
-        }
-        if (e.key === 'Escape') {
-          document.querySelectorAll('.drawer-backdrop.open').forEach(m => m.classList.remove('open'));
-          document.querySelectorAll('.side-drawer.open').forEach(d => d.classList.remove('open'));
-          if (state.fullscreen) { state.fullscreen = false; applySettingsToDOM(); }
-        }
-        if (getActiveTab().view === 'video' && document.activeElement.tagName !== 'INPUT') {
-          if (e.code === 'Space') { e.preventDefault(); vid.paused ? vid.play().catch(() => {}) : vid.pause(); }
-          else if (e.key === 'ArrowRight') { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10); showHud('+10 ثوانٍ'); }
-          else if (e.key === 'ArrowLeft') { vid.currentTime = Math.max(0, vid.currentTime - 10); showHud('-10 ثوانٍ'); }
-        }
-      });
-
-      document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
-      document.querySelectorAll('[data-close-drawer]').forEach(b => b.onclick = () => closeDrawer(b.dataset.closeDrawer));
-      document.querySelectorAll('.drawer-backdrop').forEach(bd => { bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); }); });
-
-      const vp = $('mainViewport');
-      vp.addEventListener('scroll', () => { $('scrollFab').classList.toggle('visible', state.showScrollBtns && vp.scrollTop > 140); });
-      $('btnScrollTop').onclick = () => vp.scrollTo({ top: 0, behavior: 'smooth' });
-      $('btnScrollBottom').onclick = () => vp.scrollTo({ top: vp.scrollHeight, behavior: 'smooth' });
-
-      // Init
-      setupVideoGestures();
-      renderTabs();
-      renderSearchEngines();
-      renderSpaces();
-      renderMostVisited();
-      updateReadingTime();
-      applySettingsToDOM();
-      switchTab(currentActiveTabId());
-      updateClock();
-      setInterval(updateClock, 30000);
-      fetchWeather();
-      lucide.createIcons();
-    })();
-  </script>
+      }).catch(() => {});
+  }
+
+  // Init
+  applyTheme();
+  renderEngines();
+  renderCats();
+  renderQuickDial();
+  renderRecent();
+  renderMemory();
+  updateClock();
+  setInterval(updateClock, 30000);
+  loadWeather();
+  document.getElementById('btnRateToggle').textContent = 'السرعة: ' + state.voiceRate + 'x';
+  if (HAS_NATIVE) {
+    window.__syncNativeStats(window.MihwarNative.getBlockedAds(), window.MihwarNative.getBlockedTrackers());
+  }
+})();
+</script>
 </body>
 </html>

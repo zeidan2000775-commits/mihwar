@@ -1,1 +1,3 @@
--keep class com.mihwar.browser.** { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

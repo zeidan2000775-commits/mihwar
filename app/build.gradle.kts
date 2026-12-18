@@ -11,8 +11,8 @@ android {
         applicationId = "com.mihwar.browser"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "4.0-Flagship"
+        versionCode = 7
+        versionName = "6.0-Flagship"
     }
 
     buildTypes {

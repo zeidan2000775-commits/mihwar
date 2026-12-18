@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Mihwar" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/mihwar_accent</item>
-        <item name="colorOnPrimary">@color/mihwar_accent_text</item>
+    <style name="Theme.Mihwar" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@color/mihwar_bg</item>
-        <item name="android:statusBarColor">@color/mihwar_elev</item>
+        <item name="android:statusBarColor">@color/mihwar_bg</item>
         <item name="android:navigationBarColor">@color/mihwar_elev</item>
+        <item name="colorPrimary">@color/mihwar_accent</item>
+        <item name="colorSurface">@color/mihwar_elev</item>
+        <item name="colorOnSurface">@color/mihwar_text</item>
     </style>
 </resources>
