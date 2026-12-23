@@ -47,6 +47,6 @@ class AdBlockEngineTest {
 
     @Test
     fun measuredDomainCountIsExact() {
-        assertEquals(120, AdBlockEngine.totalDomainCount())
+        assertEquals(160, AdBlockEngine.totalDomainCount())
     }
 }
