@@ -136,8 +136,8 @@ class MihwarFloatingOverlayService : Service() {
             setPadding(4.dp(this@MihwarFloatingOverlayService), 4.dp(this@MihwarFloatingOverlayService), 4.dp(this@MihwarFloatingOverlayService), 4.dp(this@MihwarFloatingOverlayService))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#1D2842"))
-                setStroke(2.dp(this@MihwarFloatingOverlayService), Color.parseColor("#E8CC99"))
+                setColor(Color.parseColor("#162238"))
+                setStroke(2.dp(this@MihwarFloatingOverlayService), Color.parseColor("#C9A96E"))
             }
             elevation = 10f
         }
@@ -205,8 +205,8 @@ class MihwarFloatingOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
                 cornerRadius = 18.dp(this@MihwarFloatingOverlayService).toFloat()
-                setColor(Color.parseColor("#1B2438"))
-                setStroke(1.5f.toInt().coerceAtLeast(2), Color.parseColor("#E8CC99"))
+                setColor(Color.parseColor("#162238"))
+                setStroke(1.5f.toInt().coerceAtLeast(2), Color.parseColor("#C9A96E"))
             }
             elevation = 16f
         }
@@ -216,20 +216,20 @@ class MihwarFloatingOverlayService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(10.dp(this@MihwarFloatingOverlayService), 8.dp(this@MihwarFloatingOverlayService), 8.dp(this@MihwarFloatingOverlayService), 8.dp(this@MihwarFloatingOverlayService))
-            setBackgroundColor(Color.parseColor("#222E46"))
+            setBackgroundColor(Color.parseColor("#2B3B55"))
         }
 
         val etUrl = EditText(this).apply {
             setText(currentUrl)
             hint = "ابحث أو أدخل رابطاً..."
-            setTextColor(Color.parseColor("#F5F7FC"))
-            setHintTextColor(Color.parseColor("#B2C0D8"))
+            setTextColor(Color.parseColor("#EFECE6"))
+            setHintTextColor(Color.parseColor("#C8BFA8"))
             textSize = 13f
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_GO
             background = GradientDrawable().apply {
                 cornerRadius = 14.dp(this@MihwarFloatingOverlayService).toFloat()
-                setColor(Color.parseColor("#131A29"))
+                setColor(Color.parseColor("#090C12"))
             }
             setPadding(12.dp(this@MihwarFloatingOverlayService), 6.dp(this@MihwarFloatingOverlayService), 12.dp(this@MihwarFloatingOverlayService), 6.dp(this@MihwarFloatingOverlayService))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -245,7 +245,7 @@ class MihwarFloatingOverlayService : Service() {
         }
 
         val wv = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#131A29"))
+            setBackgroundColor(Color.parseColor("#090C12"))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
@@ -257,6 +257,14 @@ class MihwarFloatingOverlayService : Service() {
                     return !(u.startsWith("http://") || u.startsWith("https://"))
                 }
 
+                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
+                    val reqUrl = request?.url?.toString() ?: return null
+                    val pageHost = UrlResolver.extractHost(currentUrl)
+                    return if (AdBlockEngine.shouldBlockRequest(reqUrl, pageHost, request.isForMainFrame)) {
+                        AdBlockEngine.emptyResponse()
+                    } else null
+                }
+
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     if (!url.isNullOrBlank() && url.startsWith("http")) {
@@ -264,6 +272,8 @@ class MihwarFloatingOverlayService : Service() {
                         etUrl.setText(url)
                         val st = memory.loadFloatingState()
                         memory.saveFloatingState(url, st.bubbleX, st.bubbleY)
+                        if (AdBlockEngine.enabled) view?.evaluateJavascript(AdBlockEngine.cosmeticAndSkipJs, null)
+                        view?.evaluateJavascript(VideoAssistantJs.enableBackgroundVisibilityJs, null)
                     }
                 }
             }
@@ -273,7 +283,7 @@ class MihwarFloatingOverlayService : Service() {
 
         etUrl.setOnEditorActionListener { v, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_SEARCH) {
-                val target = UrlResolver.resolveInput(v.text.toString(), SearchEngine.GOOGLE)
+                val target = UrlResolver.resolveInput(v.text.toString(), "google")
                 if (target.startsWith("http")) {
                     currentUrl = target
                     wv.loadUrl(target)
@@ -282,7 +292,7 @@ class MihwarFloatingOverlayService : Service() {
             } else false
         }
 
-        topBar.addView(makeActionBtn("رجوع", "#B2C0D8") { if (wv.canGoBack()) wv.goBack() })
+        topBar.addView(makeActionBtn("رجوع", "#C8BFA8") { if (wv.canGoBack()) wv.goBack() })
         topBar.addView(etUrl)
         topBar.addView(makeActionBtn("تكبير", "#6BA8FF") {
             val openFull = Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl)).apply {
@@ -292,7 +302,13 @@ class MihwarFloatingOverlayService : Service() {
             startActivity(openFull)
             showBubble()
         })
-        topBar.addView(makeActionBtn("فقاعة", "#E8CC99") { showBubble() })
+        var compactVideoMode = false
+        topBar.addView(makeActionBtn("حجم", "#C8BFA8") {
+            compactVideoMode = !compactVideoMode
+            params.height = if (compactVideoMode) (dm.widthPixels * 9 / 16) + 56.dp(this) else (dm.heightPixels * 0.62f).toInt()
+            runCatching { windowManager.updateViewLayout(root, params) }
+        })
+        topBar.addView(makeActionBtn("فقاعة", "#C9A96E") { showBubble() })
         topBar.addView(makeActionBtn("✕", "#F08A8A") { stopSelf() })
 
         root.addView(topBar)

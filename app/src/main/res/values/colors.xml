@@ -1,18 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Refined Slightly Lighter One UI 7 Slate-Navy Visual Identity -->
-    <color name="mihwar_bg">#131A29</color>
-    <color name="mihwar_elev">#1B2438</color>
-    <color name="mihwar_card">#222E46</color>
-    <color name="mihwar_sheet">#1B2438</color>
-    <color name="mihwar_tile">#273450</color>
-    <color name="mihwar_border">#37486B</color>
-    <color name="mihwar_text">#F5F7FC</color>
-    <color name="mihwar_muted">#B2C0D8</color>
-    <color name="mihwar_accent">#E8CC99</color>
-    <color name="mihwar_blue">#6BA8FF</color>
-    <color name="mihwar_ok">#6BD4A8</color>
-    <color name="mihwar_secret">#B794F4</color>
-    <color name="mihwar_danger">#F08A8A</color>
-    <color name="mihwar_icon_bg">#1D2842</color>
+    <!-- WAMEED v16 Signature Visual Identity: Royal Navy + Oud Gold + Warm Ivory + Plum -->
+    <color name="mihwar_bg">#162238</color>
+    <color name="mihwar_elev">#1D2B44</color>
+    <color name="mihwar_card">#2B3B55</color>
+    <color name="mihwar_sheet">#162238</color>
+    <color name="mihwar_tile">#2B3B55</color>
+    <color name="mihwar_border">#7D6342</color>
+    <color name="mihwar_text">#EFECE6</color>
+    <color name="mihwar_muted">#C8BFA8</color>
+    <color name="mihwar_accent">#C9A96E</color>
+    <color name="mihwar_gold_deep">#B8965A</color>
+    <color name="mihwar_blue">#5D697A</color>
+    <color name="mihwar_ok">#6FD1A7</color>
+    <color name="mihwar_sage">#3F4E4A</color>
+    <color name="mihwar_secret">#C9A0DC</color>
+    <color name="mihwar_plum">#46384B</color>
+    <color name="mihwar_danger">#E88383</color>
+    <color name="mihwar_obsidian">#090C12</color>
+    <color name="mihwar_icon_bg">#162238</color>
 </resources>

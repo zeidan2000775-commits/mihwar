@@ -52,4 +52,33 @@ object UrlResolver {
         val encoded = URLEncoder.encode(q, "UTF-8")
         return engine.template.replace("%s", encoded)
     }
+
+    private val trackingParamPrefixes = listOf("utm_", "ga_", "hsa_")
+    private val trackingParamExact = hashSetOf(
+        "fbclid", "gclid", "dclid", "yclid", "msclkid", "mc_cid", "mc_eid",
+        "si", "igsh", "igshid", "ref_src", "ref_url", "spm", "feature"
+    )
+
+    /**
+     * Strips common ad/social tracking parameters from a URL while preserving
+     * essential parameters (e.g., YouTube v=, t=, list=, q=).
+     */
+    fun stripTrackingParams(rawUrl: String): String {
+        val qIdx = rawUrl.indexOf('?')
+        if (qIdx < 0) return rawUrl
+        val hashIdx = rawUrl.indexOf('#', qIdx)
+        val base = rawUrl.substring(0, qIdx)
+        val query = if (hashIdx >= 0) rawUrl.substring(qIdx + 1, hashIdx) else rawUrl.substring(qIdx + 1)
+        val fragment = if (hashIdx >= 0) rawUrl.substring(hashIdx) else ""
+        if (query.isBlank()) return base + fragment
+
+        val kept = query.split('&').filter { pair ->
+            val key = pair.substringBefore('=').lowercase()
+            key.isNotEmpty() &&
+                !trackingParamExact.contains(key) &&
+                trackingParamPrefixes.none { key.startsWith(it) }
+        }
+        return if (kept.isEmpty()) base + fragment else "$base?${kept.joinToString("&")}$fragment"
+    }
+
 }

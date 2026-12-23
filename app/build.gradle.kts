@@ -12,8 +12,8 @@ android {
         applicationId = "com.mihwar.browser"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "9.9-VisualPolishAndOverlay"
+        versionCode = 26
+        versionName = "10.7-TripleAiOpenAi"
     }
 
     buildTypes {
@@ -31,6 +31,7 @@ android {
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -62,6 +63,10 @@ dependencies {
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("androidx.webkit:webkit:1.11.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+
+    // Official Open-Source WireGuard Android Tunnel (Real Encrypted Country-Switching VPN)
+    implementation("com.wireguard.android:tunnel:1.0.20260102")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
 
     // Room Database (local scalable storage with indexed queries & pagination)
     implementation("androidx.room:room-runtime:$roomVersion")

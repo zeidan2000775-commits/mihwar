@@ -36,6 +36,8 @@ class SettingsController(
     var blockDangerousFileOpen: Boolean = false
         private set
     var allowAutoplayMedia: Boolean = false
+    var eyeComfortEnabled: Boolean = false
+    var liteDataSaverEnabled: Boolean = false
         private set
 
     fun loadAll() {
@@ -48,6 +50,8 @@ class SettingsController(
         ttsRate = store.load("pref_tts_rate", "1.0").toFloatOrNull() ?: 1.0f
         blockDangerousFileOpen = store.loadBool("pref_block_dangerous_open", false)
         allowAutoplayMedia = store.loadBool("pref_allow_autoplay_media", false)
+        eyeComfortEnabled = store.loadBool("pref_eye_comfort", false)
+        liteDataSaverEnabled = store.loadBool("pref_lite_data_saver", false)
     }
 
     fun defaultUserAgent(): String = if (globalDesktopMode) WebViewFactory.DESKTOP_UA else WebViewFactory.MOBILE_UA
@@ -60,12 +64,29 @@ class SettingsController(
             globalDarkWeb = globalDarkWeb,
             globalTextZoom = globalTextZoom,
             isSecret = isSecret,
-            allowAutoplayMedia = allowAutoplayMedia
+            allowAutoplayMedia = allowAutoplayMedia,
+        liteDataSaver = liteDataSaverEnabled
         )
     }
 
     fun applySiteDisplayPrefs(wv: WebView, host: String, isSecret: Boolean) {
         WebViewFactory.applySitePolicy(wv, resolveSitePolicy(host, isSecret), isSecret)
+    }
+
+
+    fun setEyeComfort(enabled: Boolean) {
+        eyeComfortEnabled = enabled
+        store.saveBool("pref_eye_comfort", enabled)
+    }
+
+    fun setLiteDataSaver(enabled: Boolean) {
+        liteDataSaverEnabled = enabled
+        store.saveBool("pref_lite_data_saver", enabled)
+    }
+
+    fun setSiteDesktopOverride(host: String, desktop: Boolean) {
+        if (host.isBlank()) return
+        sitePerms.setDesktopMode(host, desktop)
     }
 
     fun setAllowAutoplayMedia(allow: Boolean) {

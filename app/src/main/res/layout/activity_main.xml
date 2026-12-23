@@ -272,7 +272,16 @@
                         android:textSize="13.5sp" />
                 </LinearLayout>
             </LinearLayout>
-        </FrameLayout>
+            <!-- Feature 1: Warm Eye-Comfort Night Reading Filter Overlay -->
+    <View
+        android:id="@+id/viewEyeComfortOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#28E8B878"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone" />
+</FrameLayout>
 
         <!-- Inline Find-in-Page Bar (48dp touch targets) -->
         <LinearLayout
@@ -511,7 +520,7 @@
         android:id="@+id/tabSwitcherOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#F2131A29"
+        android:background="#F2162238"
         android:orientation="vertical"
         android:visibility="gone">
 

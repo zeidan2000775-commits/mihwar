@@ -3,7 +3,8 @@ package com.mihwar.browser
 enum class LibraryItemType(val labelAr: String, val badgeHex: String) {
     BOOKMARK("إشارة", "#E6C896"),
     HISTORY("سجل", "#5C9CFF"),
-    NOTE("ملاحظة", "#34D399")
+    NOTE("ملاحظة", "#34D399"),
+    OFFLINE_PAGE("محفوظة", "#C9A96E")
 }
 
 enum class LibraryFilterTab(val labelAr: String) {
@@ -11,7 +12,7 @@ enum class LibraryFilterTab(val labelAr: String) {
     BOOKMARKS("الإشارات"),
     HISTORY("السجل"),
     NOTES("الملاحظات"),
-    SAVED_PAGES("محفوظة لاحقاً")
+    SAVED_PAGES("محفوظة")
 }
 
 enum class LibraryTimeFilter(val labelAr: String, val windowMs: Long?) {
@@ -46,7 +47,8 @@ object MihwarLibraryEngine {
     fun mergeAll(
         bookmarks: List<BookmarkItem>,
         history: List<HistoryItem>,
-        notes: List<MemoryNoteItem>
+        notes: List<MemoryNoteItem>,
+        offlinePages: List<OfflinePageRecord> = emptyList()
     ): List<LibraryItem> {
         val out = ArrayList<LibraryItem>(bookmarks.size + history.size + notes.size)
         for (b in bookmarks) {
@@ -87,6 +89,20 @@ object MihwarLibraryEngine {
                 )
             )
         }
+        for (op in offlinePages) {
+            val kb = (op.sizeBytes / 1024L).coerceAtLeast(1L)
+            out.add(
+                LibraryItem(
+                    id = "offline:${op.id}",
+                    type = LibraryItemType.OFFLINE_PAGE,
+                    title = op.title,
+                    subtitle = "${UrlResolver.extractHost(op.url)} · ${kb} KB (بدون إنترنت)",
+                    url = "file://${op.filePath}",
+                    timestamp = op.savedAt,
+                    noteId = op.id
+                )
+            )
+        }
         return out.sortedByDescending { it.timestamp }
     }
 
@@ -97,7 +113,6 @@ object MihwarLibraryEngine {
         query: String,
         nowMs: Long = System.currentTimeMillis()
     ): List<LibraryItem> {
-        if (tab == LibraryFilterTab.SAVED_PAGES) return emptyList()
         val q = query.trim().lowercase()
         val cutoff = timeFilter.windowMs?.let { nowMs - it }
 
@@ -107,7 +122,7 @@ object MihwarLibraryEngine {
                 LibraryFilterTab.BOOKMARKS -> item.type == LibraryItemType.BOOKMARK
                 LibraryFilterTab.HISTORY -> item.type == LibraryItemType.HISTORY
                 LibraryFilterTab.NOTES -> item.type == LibraryItemType.NOTE
-                LibraryFilterTab.SAVED_PAGES -> false
+                LibraryFilterTab.SAVED_PAGES -> item.type == LibraryItemType.OFFLINE_PAGE
             }
             if (!typeOk) return@filter false
             if (cutoff != null && item.timestamp < cutoff) return@filter false
@@ -124,7 +139,7 @@ object MihwarLibraryEngine {
         LibraryFilterTab.BOOKMARKS to items.count { it.type == LibraryItemType.BOOKMARK },
         LibraryFilterTab.HISTORY to items.count { it.type == LibraryItemType.HISTORY },
         LibraryFilterTab.NOTES to items.count { it.type == LibraryItemType.NOTE },
-        LibraryFilterTab.SAVED_PAGES to 0
+        LibraryFilterTab.SAVED_PAGES to items.count { it.type == LibraryItemType.OFFLINE_PAGE }
     )
 
     fun emptyStateFor(tab: LibraryFilterTab, timeFilter: LibraryTimeFilter, query: String): LibraryEmptyState {

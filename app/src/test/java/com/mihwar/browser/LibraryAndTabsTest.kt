@@ -10,7 +10,6 @@ class LibraryAndTabsTest {
 
     private class InMemoryKvStore : KeyValueStore {
         private val map = HashMap<String, String>()
-        private val sets = HashMap<String, Set<String>>()
         override fun save(key: String, value: String) { map[key] = value }
         override fun load(key: String, defaultValue: String): String = map[key] ?: defaultValue
         override fun saveBool(key: String, value: Boolean) { map[key] = value.toString() }
@@ -24,6 +23,7 @@ class LibraryAndTabsTest {
             sets.remove(key)
         }
         override fun contains(key: String): Boolean = key in map || key in sets
+        private val sets = HashMap<String, Set<String>>()
     }
 
     @Test

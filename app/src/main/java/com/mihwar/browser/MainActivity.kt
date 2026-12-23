@@ -120,7 +120,7 @@ class MainActivity : AppCompatActivity(), BrowserUiHost, BrowserNavigator {
         gestureBinder = BrowserGestureBinder(binding.addressBarRow, ScrollPositionMemory(store))
 
         settingsController = SettingsController(this, store, secureStore, sitePerms, dataStore, this).apply { loadAll() }
-        shieldController = ShieldController(this, store, this).apply { loadPersisted() }
+        shieldController = ShieldController(this, store, this).apply { loadPersisted() }; CyberShieldEngine.loadPersisted(store)
         downloadController = DownloadController(this, dataStore, settingsController, this, this).apply { registerCompletionObserver() }
         voiceMediaController = VoiceMediaController(this, settingsController, downloadController, dataStore, this, this) { speaking ->
             binding.btnSpeakPage.alpha = if (speaking) 1.0f else 0.85f
@@ -285,8 +285,8 @@ class MainActivity : AppCompatActivity(), BrowserUiHost, BrowserNavigator {
             )
         }
 
-        binding.swipeRefresh.setColorSchemeColors(Color.parseColor("#E6C896"))
-        binding.swipeRefresh.setProgressBackgroundColorSchemeColor(Color.parseColor("#131C30"))
+        binding.swipeRefresh.setColorSchemeColors(Color.parseColor("#C9A96E"))
+        binding.swipeRefresh.setProgressBackgroundColorSchemeColor(Color.parseColor("#2B3B55"))
         gestureBinder.attachAddressBarSwipes(resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL, ::openTabSwitcher, { if (tabManager.tabs.size > 1) switchToTab((tabManager.activeIndex + 1) % tabManager.tabs.size) }, { if (tabManager.tabs.size > 1) switchToTab((tabManager.activeIndex - 1 + tabManager.tabs.size) % tabManager.tabs.size) })
         binding.swipeRefresh.setOnChildScrollUpCallback { _, _ ->
             val wv = tabController.activeTab()?.webView ?: return@setOnChildScrollUpCallback false
@@ -378,10 +378,10 @@ class MainActivity : AppCompatActivity(), BrowserUiHost, BrowserNavigator {
     override fun showToast(message: String, long: Boolean) = Toast.makeText(this, message, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
     override fun showCalmFeedback(message: String, actionLabel: String?, onAction: (() -> Unit)?) {
         val sb = Snackbar.make(binding.rootContainer, message, Snackbar.LENGTH_SHORT)
-        sb.setBackgroundTint(Color.parseColor("#131C30"))
-        sb.setTextColor(Color.parseColor("#EDF1F7"))
+        sb.setBackgroundTint(Color.parseColor("#2B3B55"))
+        sb.setTextColor(Color.parseColor("#EFECE6"))
         if (!actionLabel.isNullOrBlank() && onAction != null) {
-            sb.setActionTextColor(Color.parseColor("#E6C896"))
+            sb.setActionTextColor(Color.parseColor("#C9A96E"))
             sb.setAction(actionLabel) { onAction() }
         }
         sb.show()
@@ -422,6 +422,7 @@ class MainActivity : AppCompatActivity(), BrowserUiHost, BrowserNavigator {
         binding.tvBlockedBadge.text = shieldController.totalBlocked().toString()
         binding.tvTabCountLive.text = tabManager.tabs.size.toString()
         binding.tvHomeShieldSummary.text = shieldController.homeSummaryText()
+        binding.viewEyeComfortOverlay.visibility = if (settingsController.eyeComfortEnabled) View.VISIBLE else View.GONE
     }
     override fun updateNavButtons() {
         val wv = tabController.activeTab()?.webView

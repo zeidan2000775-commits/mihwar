@@ -51,12 +51,34 @@ object VideoAssistantJs {
 
     val enableBackgroundVisibilityJs = """
         (function(){
+          if(window.__mihwarBgPlayHooked) return;
+          window.__mihwarBgPlayHooked = true;
           try {
             Object.defineProperty(document, 'hidden', { get: function(){ return false; }, configurable: true });
+            Object.defineProperty(document, 'webkitHidden', { get: function(){ return false; }, configurable: true });
             Object.defineProperty(document, 'visibilityState', { get: function(){ return 'visible'; }, configurable: true });
+            Object.defineProperty(document, 'webkitVisibilityState', { get: function(){ return 'visible'; }, configurable: true });
+            var stopEvt = function(e){ e.stopImmediatePropagation(); };
+            document.addEventListener('visibilitychange', stopEvt, true);
+            document.addEventListener('webkitvisibilitychange', stopEvt, true);
+            window.addEventListener('pagehide', stopEvt, true);
+            window.addEventListener('blur', stopEvt, true);
           } catch(e){}
         })();
     """.trimIndent()
+
+    val toggleLoopJs = """
+        (function(){
+          var looped = false;
+          document.querySelectorAll('video,audio').forEach(function(m){
+            m.loop = !m.loop;
+            looped = m.loop;
+          });
+          return looped;
+        })();
+    """.trimIndent()
+
+    val pauseAllMediaJs = "document.querySelectorAll('video,audio').forEach(function(m){ try{ m.pause(); }catch(e){} });"
 
     fun setPlaybackRateJs(rate: Double) =
         "document.querySelectorAll('video,audio').forEach(function(v){v.playbackRate=$rate;});"

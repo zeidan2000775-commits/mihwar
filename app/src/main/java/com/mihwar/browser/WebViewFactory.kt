@@ -27,7 +27,8 @@ data class WebViewSecurityPolicy(
     val cacheMode: Int,
     val safeBrowsingEnabled: Boolean = true,
     val thirdPartyCookiesDefault: Boolean = false,
-    val mediaPlaybackRequiresUserGesture: Boolean = true
+    val mediaPlaybackRequiresUserGesture: Boolean = true,
+    val liteDataSaver: Boolean = false
 )
 
 /**
@@ -39,7 +40,8 @@ data class WebViewSitePolicy(
     val textZoom: Int,
     val mixedContentMode: Int,
     val allowThirdPartyCookies: Boolean,
-    val mediaPlaybackRequiresUserGesture: Boolean = true
+    val mediaPlaybackRequiresUserGesture: Boolean = true,
+    val liteDataSaver: Boolean = false
 )
 
 /**
@@ -72,7 +74,8 @@ object WebViewFactory {
         globalDarkWeb: Boolean,
         globalTextZoom: Int,
         isSecret: Boolean,
-        allowAutoplayMedia: Boolean = false
+        allowAutoplayMedia: Boolean = false,
+        liteDataSaver: Boolean = false
     ): WebViewSitePolicy {
         val useDesktop = sitePrefs.desktopMode ?: globalDesktopMode
         val useDark = sitePrefs.darkWeb ?: globalDarkWeb
@@ -90,7 +93,8 @@ object WebViewFactory {
             textZoom = zoom,
             mixedContentMode = mixedMode,
             allowThirdPartyCookies = allow3p,
-            mediaPlaybackRequiresUserGesture = !allowAutoplayMedia
+            mediaPlaybackRequiresUserGesture = !allowAutoplayMedia,
+            liteDataSaver = liteDataSaver
         )
     }
 
@@ -109,7 +113,7 @@ object WebViewFactory {
         val secret = tab.isSecret
         val policy = buildDefaultSecurityPolicy(secret)
         return WebView(context).apply {
-            setBackgroundColor(Color.parseColor("#131A29"))
+            setBackgroundColor(Color.parseColor("#162238"))
             setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
                 onScrollChanged(scrollY, oldScrollY)
             }
@@ -183,6 +187,8 @@ object WebViewFactory {
         wv.settings.textZoom = policy.textZoom
         wv.settings.mixedContentMode = policy.mixedContentMode
         wv.settings.mediaPlaybackRequiresUserGesture = policy.mediaPlaybackRequiresUserGesture
+        wv.settings.loadsImagesAutomatically = !policy.liteDataSaver
+        wv.settings.blockNetworkImage = policy.liteDataSaver
         applyWebDarkMode(wv, policy.useDarkWeb)
         if (!isSecret) {
             CookieManager.getInstance().setAcceptThirdPartyCookies(wv, policy.allowThirdPartyCookies)
