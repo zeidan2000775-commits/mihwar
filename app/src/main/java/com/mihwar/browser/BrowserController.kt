@@ -22,6 +22,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AlertDialog
 import org.json.JSONArray
+import java.net.URLDecoder
 
 /**
  * Controller 1: Owns WebViewClient, WebChromeClient, site/OS permission flows,
@@ -54,7 +55,7 @@ class BrowserController(
             val idx = intentUrl.indexOf(marker)
             if (idx == -1) return null
             val encoded = intentUrl.substring(idx + marker.length).substringBefore(";")
-            return runCatching { Uri.decode(encoded) }.getOrNull()
+            return runCatching { URLDecoder.decode(encoded.replace("+", "%2B"), "UTF-8") }.getOrNull()
         }
     }
 
