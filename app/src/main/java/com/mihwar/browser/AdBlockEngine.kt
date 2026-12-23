@@ -8,21 +8,31 @@ import java.util.concurrent.atomic.AtomicInteger
 object AdBlockEngine {
     @Volatile var enabled = true
     @Volatile var strictPopupShield = true
+    @Volatile var blockCookieBanners = true
     val blockedAds = AtomicInteger(0)
     val blockedTrackers = AtomicInteger(0)
     val whitelist = ConcurrentHashMap.newKeySet<String>()
 
     private val adHosts = hashSetOf(
+        // Google / YouTube Ad Infrastructure
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
         "adservice.google.com", "pagead2.googlesyndication.com", "tpc.googlesyndication.com",
+        "imasdk.googleapis.com", "fundingchoicesmessages.google.com", "googleads.g.doubleclick.net",
+        "pubads.g.doubleclick.net", "securepubads.g.doubleclick.net", "static.doubleclick.net",
+        "ads.youtube.com", "s0.2mdn.net", "2mdn.net",
+        // Major Programmatic & Native Ad Networks
         "adnxs.com", "adsrvr.org", "taboola.com", "outbrain.com", "criteo.com", "criteo.net",
         "pubmatic.com", "rubiconproject.com", "openx.net", "casalemedia.com", "amazon-adsystem.com",
-        "popads.net", "popcash.net", "propellerads.com", "exoclick.com", "juicyads.com",
-        "adsterra.com", "highcpmgate.com", "hilltopads.net", "clickadu.com", "monetag.com",
+        "adroll.com", "rlcdn.com", "lijit.com", "sovrn.com", "gumgum.com", "kargo.com",
+        "contextweb.com", "mathtag.com", "turn.com", "bluekai.com", "krxd.net", "exelator.com",
         "mgid.com", "revcontent.com", "zedo.com", "adcolony.com", "applovin.com", "unityads.unity3d.com",
         "vungle.com", "inmobi.com", "mopub.com", "bidswitch.net", "smartadserver.com", "yieldmo.com",
         "sharethrough.com", "triplelift.com", "indexww.com", "33across.com", "spotxchange.com",
         "adform.net", "advertising.com", "media.net", "undertone.com", "teads.tv", "tapjoy.com",
+        "chartboost.com", "ironsrc.com", "supersonicads.com", "fyber.com", "smaato.net", "flurry.com",
+        // Popunder / Aggressive Mobile Redirect Networks
+        "popads.net", "popcash.net", "propellerads.com", "exoclick.com", "juicyads.com",
+        "adsterra.com", "highcpmgate.com", "hilltopads.net", "clickadu.com", "monetag.com",
         "a-ads.com", "adcash.com", "admaven.com", "popunder.net", "pushame.com", "notifpush.com",
         "onclickalgo.com", "onclickmax.com", "realsrv.com", "syndication.realsrv.com", "tsyndicate.com",
         "inkvn.com", "thlaovn.pro", "buzzonclick.com", "blcoa.com", "toggle-vpn.org",
@@ -36,15 +46,16 @@ object AdBlockEngine {
     private val trackerHosts = hashSetOf(
         "google-analytics.com", "analytics.google.com", "googletagmanager.com",
         "connect.facebook.net", "pixel.facebook.com", "graph.facebook.com",
-        "bat.bing.com", "clarity.ms", "hotjar.com", "static.hotjar.com",
-        "mixpanel.com", "segment.io", "segment.com", "amplitude.com",
+        "bat.bing.com", "clarity.ms", "hotjar.com", "static.hotjar.com", "fullstory.com",
+        "mixpanel.com", "segment.io", "segment.com", "amplitude.com", "heapanalytics.com",
         "scorecardresearch.com", "quantserve.com", "newrelic.com", "nr-data.net",
-        "sentry.io", "bugsnag.com", "branch.io", "appsflyer.com", "adjust.com",
+        "sentry.io", "bugsnag.com", "branch.io", "appsflyer.com", "adjust.com", "kochava.com",
         "mc.yandex.ru", "tiktokv.com", "analytics.tiktok.com", "ads-twitter.com",
-        "static.ads-twitter.com", "sc-static.net", "tr.snapchat.com", "omtrdc.net"
+        "static.ads-twitter.com", "sc-static.net", "tr.snapchat.com", "omtrdc.net",
+        "chartbeat.com", "chartbeat.net", "parsely.com", "mouseflow.com", "crazyegg.com",
+        "optimizely.com", "demdex.net", "everesttech.net", "agkn.com", "tapad.com"
     )
 
-    // Confirmed popunder/forced-redirect hosts blocked even on navigation hops
     private val popunderHosts = hashSetOf(
         "inkvn.com", "thlaovn.pro", "buzzonclick.com", "blcoa.com", "toggle-vpn.org",
         "3oln.pages.dev", "popads.net", "popcash.net", "propellerads.com", "adsterra.com",
@@ -66,6 +77,7 @@ object AdBlockEngine {
         blockedTrackers.set(store.loadInt("stat_trackers", 0))
         enabled = store.loadBool("shield_enabled", true)
         strictPopupShield = store.loadBool("shield_strict_popup", true)
+        blockCookieBanners = store.loadBool("shield_cookie_banners", true)
         whitelist.clear()
         whitelist.addAll(store.loadStringSet("shield_whitelist"))
     }
@@ -73,6 +85,7 @@ object AdBlockEngine {
     fun persistConfig(store: MihwarMemoryStore) {
         store.saveBool("shield_enabled", enabled)
         store.saveBool("shield_strict_popup", strictPopupShield)
+        store.saveBool("shield_cookie_banners", blockCookieBanners)
         store.saveStringSet("shield_whitelist", whitelist)
     }
 
@@ -87,10 +100,6 @@ object AdBlockEngine {
         persistStats(store)
     }
 
-    /**
-     * F05: Checks forced ad/popunder redirects during navigation.
-     * Respects per-site whitelist and avoids broad false-positive substrings.
-     */
     fun isSuspiciousRedirect(targetUrl: String, pageHost: String): Boolean {
         if (!enabled || !strictPopupShield) return false
         if (isWhitelisted(pageHost)) return false
@@ -110,9 +119,27 @@ object AdBlockEngine {
     }
 
     /**
-     * F05: Strict host-based blocking for subresources only.
-     * NEVER blocks main-frame navigations so visiting segment.com/hotjar.com/sentry.io directly works.
+     * Checks YouTube-specific ad/tracking subresource endpoints without ever breaking real video playback.
      */
+    fun isYouTubeAdEndpoint(requestUrl: String, host: String): Boolean {
+        val lower = requestUrl.lowercase()
+        if (host.endsWith("youtube.com") || host.endsWith("youtu.be")) {
+            if (lower.contains("/api/stats/ads") ||
+                lower.contains("/pagead/") ||
+                lower.contains("/ptracking") ||
+                lower.contains("/get_midroll_") ||
+                lower.contains("/pcs/activeview") ||
+                lower.contains("/youtubei/v1/log_event")
+            ) return true
+        }
+        if (host.endsWith("googlevideo.com")) {
+            if (lower.contains("&oad=") || lower.contains("?oad=") || lower.contains("adformat=")) {
+                return true
+            }
+        }
+        return false
+    }
+
     fun shouldBlockRequest(requestUrl: String, pageHost: String, isMainFrame: Boolean): Boolean {
         if (!enabled) return false
         if (isMainFrame) return false
@@ -121,7 +148,11 @@ object AdBlockEngine {
         val host = UrlResolver.extractHost(requestUrl)
         if (host.isEmpty()) return false
 
-        if (matchesSet(host, adHosts) || requestUrl.contains("/pagead/")) {
+        if (isYouTubeAdEndpoint(requestUrl, host)) {
+            blockedAds.incrementAndGet()
+            return true
+        }
+        if (matchesSet(host, adHosts) || requestUrl.contains("/pagead/") || requestUrl.contains("/ads/js/")) {
             blockedAds.incrementAndGet()
             return true
         }
@@ -146,12 +177,12 @@ object AdBlockEngine {
     fun emptyResponse(): WebResourceResponse =
         WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
 
-    // F05: Removed false-positive 'pop' and 'vpn' substring blocks from window.open
+    // Supercharged YouTube + Global Web Cosmetic & Auto-Skip Shield
     val cosmeticAndSkipJs = """
         (function(){
-          if(window.__mihwarAdShield) return;
-          window.__mihwarAdShield = true;
-          var blockedOpenHosts = ['inkvn.com','buzzonclick.com','thlaovn.pro','blcoa.com','toggle-vpn.org','3oln.pages.dev','popads.net','popcash.net','propellerads.com','adsterra.com'];
+          if(window.__mihwarAdShieldV10) return;
+          window.__mihwarAdShieldV10 = true;
+          var blockedOpenHosts = ['inkvn.com','buzzonclick.com','thlaovn.pro','blcoa.com','toggle-vpn.org','3oln.pages.dev','popads.net','popcash.net','propellerads.com','adsterra.com','monetag.com','clickadu.com'];
           var origOpen = window.open;
           window.open = function(u){
             if(!u) return null;
@@ -166,16 +197,64 @@ object AdBlockEngine {
             return origOpen.apply(window, arguments);
           };
           var s = document.createElement('style');
-          s.textContent = '.ytp-ad-module,.ytp-ad-overlay-container,ytd-ad-slot-renderer,ytm-promoted-sparkles-web-renderer,[id*="google_ads"],ins.adsbygoogle,.ad-banner,.popup-ad,.floating-ad{display:none!important}';
+          s.textContent = [
+            '.ytp-ad-module,.ytp-ad-overlay-container,.ytp-ad-player-overlay,.ytp-ad-image-overlay',
+            'ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-banner-promo-renderer,ytd-promoted-sparkles-web-renderer',
+            'ytm-promoted-sparkles-web-renderer,ytm-promoted-video-renderer,ad-slot-renderer,yt-mealbar-promo-renderer',
+            'ytd-enforcement-message-view-model,ytd-player-legacy-desktop-watch-ads-renderer,.ytp-suggested-action',
+            '[id*="google_ads"],ins.adsbygoogle,[data-ad-slot],[data-ad-client]',
+            '.ad-banner,.popup-ad,.floating-ad,.sticky-ad,.sponsored-post,.taboola,.outbrain,.mgid'
+          ].join(',') + '{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;}';
           (document.head||document.documentElement).appendChild(s);
-          setInterval(function(){
-            var skip = document.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button');
-            if(skip) skip.click();
-            var v = document.querySelector('video');
-            if(v && document.querySelector('.ad-showing') && isFinite(v.duration) && v.duration > 0){
-              v.currentTime = v.duration;
-            }
-          }, 800);
+
+          function neutralizeYouTubeAds(){
+            try {
+              var skipBtns = document.querySelectorAll('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-skip-button-slot button');
+              skipBtns.forEach(function(b){ if(b && b.click) b.click(); });
+              var adActive = document.querySelector('.ad-showing,.ad-interrupting');
+              var v = document.querySelector('video');
+              if(v && adActive){
+                v.muted = true;
+                if(isFinite(v.duration) && v.duration > 0){
+                  v.currentTime = v.duration;
+                }
+              }
+              var enforcement = document.querySelector('ytd-enforcement-message-view-model');
+              if(enforcement){
+                var dlg = enforcement.closest('tp-yt-paper-dialog');
+                if(dlg) dlg.remove(); else enforcement.remove();
+                if(v && v.paused) v.play().catch(function(){});
+              }
+            } catch(e){}
+          }
+          neutralizeYouTubeAds();
+          setInterval(neutralizeYouTubeAds, 450);
         })();
     """.trimIndent()
+
+    // Feature 2: Auto Cookie-Consent & Annoyance Modal Blocker + Scroll-Lock Restorer
+    val cookieBannerBlockerJs = """
+        (function(){
+          if(window.__mihwarCookieShield) return;
+          window.__mihwarCookieShield = true;
+          var s = document.createElement('style');
+          s.textContent = [
+            '#onetrust-consent-sdk,#onetrust-banner-sdk,.onetrust-pc-dark-filter',
+            '#CybotCookiebotDialog,#CybotCookiebotDialogBodyUnderlay',
+            '.qc-cmp2-container,.fc-consent-root,.cc-window,.cookie-banner,.cookie-consent,.cookie-notice',
+            '[id*="cookie-banner"],[id*="cookie-consent"],[class*="cookie-banner"],[class*="cookie-modal"]',
+            '.smartbanner,.app-download-banner,.open-in-app-banner'
+          ].join(',') + '{display:none!important;visibility:hidden!important;pointer-events:none!important;}';
+          (document.head||document.documentElement).appendChild(s);
+          try {
+            if(document.body && getComputedStyle(document.body).overflow === 'hidden'){
+              document.body.style.overflow = 'auto';
+            }
+            if(document.documentElement && getComputedStyle(document.documentElement).overflow === 'hidden'){
+              document.documentElement.style.overflow = 'auto';
+            }
+          } catch(e){}
+        })();
+    """.trimIndent()
+
 }

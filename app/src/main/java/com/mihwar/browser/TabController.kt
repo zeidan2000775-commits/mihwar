@@ -30,10 +30,10 @@ enum class TabTrayFilter(val labelAr: String, val group: TabGroup? = null, val s
  * secret tab isolation, and responsive landscape/tablet grid span counts.
  */
 object TabTrayEngine {
-    const val SECRET_ACCENT_HEX = "#A855F7"
-    const val SECRET_CARD_BG_HEX = "#1D1330"
-    const val NORMAL_CARD_BG_HEX = "#131C30"
-    const val ACTIVE_CARD_BG_HEX = "#192844"
+    const val SECRET_ACCENT_HEX = "#C9A0DC"
+    const val SECRET_CARD_BG_HEX = "#46384B"
+    const val NORMAL_CARD_BG_HEX = "#2B3B55"
+    const val ACTIVE_CARD_BG_HEX = "#22334F"
 
     private val domainPalette = listOf("#5C9CFF", "#38BDF8", "#34D399", "#F59E0B", "#EC4899", "#818CF8")
 

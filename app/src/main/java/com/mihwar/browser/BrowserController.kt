@@ -64,6 +64,7 @@ class BrowserController(
     private var pendingApprovedWebResources: List<String> = emptyList()
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+    private val scrollMemory = ScrollPositionMemory(store)
     var pendingFailedUrl: String? = null
         private set
 
@@ -75,7 +76,7 @@ class BrowserController(
             if (low.contains(".m3u8") || low.contains(".mp4") || low.contains(".mpd")) {
                 downloadController.recordSniffedMedia(reqUrl)
             }
-            if (AdBlockEngine.shouldBlockRequest(reqUrl, tab.currentPageHost, req.isForMainFrame)) {
+            if (CyberShieldEngine.isCryptoMinerUrl(reqUrl) || AdBlockEngine.shouldBlockRequest(reqUrl, tab.currentPageHost, req.isForMainFrame)) {
                 uiHost.throttledBadgeRefresh()
                 return AdBlockEngine.emptyResponse()
             }
@@ -100,6 +101,20 @@ class BrowserController(
                         )
                     }
                     return true
+                }
+                if (CyberShieldEngine.phishingGuardEnabled) {
+                    val risk = CyberShieldEngine.inspectUrlRisk(urlStr)
+                    if (risk.level == UrlRiskLevel.HIGH_RISK) {
+                        pendingFailedUrl = urlStr
+                        uiHost.runOnUi {
+                            uiHost.showNativeErrorOverlay(
+                                "تحذير أمني سيبراني — موقع مشبوه",
+                                risk.reasons.joinToString(" • "),
+                                urlStr
+                            )
+                        }
+                        return true
+                    }
                 }
                 if (AdBlockEngine.isSuspiciousRedirect(urlStr, tab.currentPageHost)) {
                     uiHost.throttledBadgeRefresh()
@@ -174,9 +189,15 @@ class BrowserController(
                 dataStore.addHistoryAsync(tab.isSecret, tab.title, url)
                 saveSessionCallback()
                 uiHost.notifyTabsChanged()
+                val savedY = scrollMemory.getSavedScroll(url, tab.isSecret)
+                if (savedY > 0) view?.postDelayed({ view.scrollTo(0, savedY) }, 220L)
             }
             if (AdBlockEngine.enabled && !AdBlockEngine.isWhitelisted(tab.currentPageHost)) {
                 view?.evaluateJavascript(AdBlockEngine.cosmeticAndSkipJs, null)
+                if (AdBlockEngine.blockCookieBanners) view?.evaluateJavascript(AdBlockEngine.cookieBannerBlockerJs, null)
+            }
+            if (CyberShieldEngine.antiFingerprintEnabled) {
+                view?.evaluateJavascript(CyberShieldEngine.antiFingerprintJs, null)
             }
             view?.evaluateJavascript(VideoAssistantJs.injectScript, null)
             if (isBackgroundPlayEnabled()) {

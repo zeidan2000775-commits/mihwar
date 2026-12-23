@@ -43,4 +43,5 @@
     <string name="tabs_search_hint">ابحث في التبويبات المفتوحة...</string>
     <string name="tabs_restore_recent">استعادة</string>
     <string name="tabs_empty_filter">لا توجد تبويبات مطابقة للفلتر الحالي</string>
+    <string name="menu_floating">الوضع العائم</string>
 </resources>

@@ -440,7 +440,7 @@ class VoiceMediaController(
                     Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_SUBJECT, activeTab.title)
-                        putExtra(Intent.EXTRA_TEXT, activeTab.url)
+                        putExtra(Intent.EXTRA_TEXT, UrlResolver.stripTrackingParams(activeTab.url))
                     },
                     "مشاركة الرابط"
                 )
@@ -457,7 +457,11 @@ class VoiceMediaController(
     ) {
         box.addView(SheetUiKit.sheetSubtitle(context, "انقر مرتين يمين أو يسار أي فيديو للتقديم والترجيع 10 ثوانٍ"))
         val wv = tab?.webView
-        box.addView(SheetUiKit.sheetButton(context, "صورة داخل صورة (PiP)", accent = true) {
+        box.addView(SheetUiKit.sheetButton(context, "تشغيل الفيديو في إطار عائم فوق أي تطبيق", accent = true) {
+            sheet.dismiss()
+            MihwarFloatingOverlayService.launchOrRequestPermission(context, tab?.url)
+        })
+        box.addView(SheetUiKit.sheetButton(context, "صورة داخل صورة (PiP)") {
             sheet.dismiss()
             uiHost.enterPipMode()
         })
@@ -515,6 +519,25 @@ class VoiceMediaController(
         })
         box.addView(SheetUiKit.sheetButton(context, "احتواء / تعبئة (Fit / Fill)") {
             wv?.evaluateJavascript(VideoAssistantJs.toggleFitJs, null)
+        })
+        box.addView(SheetUiKit.sheetButton(context, "تكرار الفيديو تلقائياً (Loop)") {
+            wv?.evaluateJavascript(VideoAssistantJs.toggleLoopJs, null)
+            uiHost.showCalmFeedback("تم تبديل التكرار التلقائي للفيديو")
+        })
+        box.addView(SheetUiKit.sheetButton(context, "مؤقت نوم للفيديو (إيقاف تلقائي)") {
+            val labels = arrayOf("15 دقيقة", "30 دقيقة", "60 دقيقة")
+            val mins = longArrayOf(15L, 30L, 60L)
+            AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("مؤقت إيقاف الفيديو")
+                .setItems(labels) { _, i ->
+                    val delayMs = mins[i] * 60_000L
+                    wv?.postDelayed({
+                        wv.evaluateJavascript(VideoAssistantJs.pauseAllMediaJs, null)
+                        MihwarMediaService.stop(context)
+                    }, delayMs)
+                    uiHost.showCalmFeedback("سيتم إيقاف الفيديو تلقائياً بعد ${labels[i]}")
+                }
+                .show()
         })
         box.addView(SheetUiKit.sheetButton(context, "كتم / تشغيل صوت الصفحة") {
             wv?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){m.muted=!m.muted;});", null)

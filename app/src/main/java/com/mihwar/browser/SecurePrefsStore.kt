@@ -17,6 +17,9 @@ import javax.crypto.spec.GCMParameterSpec
 interface SecureSettingsStore {
     fun saveSecureBool(key: String, value: Boolean)
     fun loadSecureBool(key: String, defaultVal: Boolean = false): Boolean
+    fun saveSecureString(key: String, value: String) {}
+    fun loadSecureString(key: String): String? = null
+    fun removeSecureKey(key: String) {}
 }
 
 class SecurePrefsStore(context: Context) : SecureSettingsStore {
@@ -34,6 +37,21 @@ class SecurePrefsStore(context: Context) : SecureSettingsStore {
         val payload = "mihwar:v1:$key=${if (value) "1" else "0"}"
         val encrypted = encrypt(payload) ?: return
         prefs.edit().putString(key, encrypted).apply()
+    }
+
+
+    override fun saveSecureString(key: String, value: String) {
+        val encrypted = encrypt(value) ?: return
+        prefs.edit().putString(key, encrypted).apply()
+    }
+
+    override fun loadSecureString(key: String): String? {
+        val encoded = prefs.getString(key, null) ?: return null
+        return decrypt(encoded)
+    }
+
+    override fun removeSecureKey(key: String) {
+        prefs.edit().remove(key).apply()
     }
 
     override fun loadSecureBool(key: String, defaultVal: Boolean): Boolean {
