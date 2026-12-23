@@ -273,7 +273,7 @@ class MihwarFloatingOverlayService : Service() {
 
         etUrl.setOnEditorActionListener { v, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_SEARCH) {
-                val target = UrlResolver.resolveInput(v.text.toString(), "google")
+                val target = UrlResolver.resolveInput(v.text.toString(), SearchEngine.GOOGLE)
                 if (target.startsWith("http")) {
                     currentUrl = target
                     wv.loadUrl(target)
