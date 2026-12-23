@@ -50,8 +50,8 @@ class CyberShieldAndCompatTest {
         queryPacket[3] = 40
         queryPacket[4] = 0x12
         queryPacket[5] = 0x34
-        queryPacket[8] = 64
-        queryPacket[9] = 17
+        queryPacket[8] = 64.toByte()
+        queryPacket[9] = 17.toByte()
         byteArrayOf(10, 111, 222, 2).copyInto(queryPacket, 12)
         byteArrayOf(94, 140, 14, 14).copyInto(queryPacket, 16)
         queryPacket[20] = 0xCF.toByte()
