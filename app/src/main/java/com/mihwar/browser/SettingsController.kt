@@ -36,6 +36,7 @@ class SettingsController(
     var blockDangerousFileOpen: Boolean = false
         private set
     var allowAutoplayMedia: Boolean = false
+        private set
     var eyeComfortEnabled: Boolean = false
     var liteDataSaverEnabled: Boolean = false
         private set
