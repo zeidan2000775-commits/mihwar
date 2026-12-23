@@ -271,7 +271,7 @@ class MihwarTripleAiEngine(
         if (isSecretTab) {
             val local = LocalSummarizer.extractKeyPoints(pageContext.ifBlank { question })
             return TripleAiResponse(
-                text = "الوضع السري مفعّل: لحماية خصوصيتك تم التحليل محلياً على جهازك فقط بدون إرسال أي بيانات للسحابة.\n\n${local.formattedText}",
+                text = "الوضع السري مفعّل: لحماية خصوصيتك تم التحليل محلياً على جهازك فقط بدون إرسال أي بيانات للسحابة.\n\n$local",
                 answeredBy = AiProviderSlot.LOCAL_FALLBACK,
                 usedFailover = false,
                 note = "عزل سري محلي",
@@ -344,7 +344,7 @@ class MihwarTripleAiEngine(
             "تعذّر الوصول للمحركات السحابية حالياً فتم التحويل تلقائياً للمحرك المحلي:\n\n"
         }
         return TripleAiResponse(
-            text = hint + localSummary.formattedText,
+            text = hint + localSummary,
             answeredBy = AiProviderSlot.LOCAL_FALLBACK,
             usedFailover = attempts > 0,
             latencyMs = System.currentTimeMillis() - started,
