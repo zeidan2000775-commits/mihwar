@@ -12,8 +12,8 @@ android {
         applicationId = "com.mihwar.browser"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "9.8-LibraryAndTabs"
+        versionCode = 18
+        versionName = "9.9-VisualPolishAndOverlay"
     }
 
     buildTypes {

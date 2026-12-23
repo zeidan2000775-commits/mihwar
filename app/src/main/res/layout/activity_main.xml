@@ -511,7 +511,7 @@
         android:id="@+id/tabSwitcherOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#F505080F"
+        android:background="#F2131A29"
         android:orientation="vertical"
         android:visibility="gone">
 

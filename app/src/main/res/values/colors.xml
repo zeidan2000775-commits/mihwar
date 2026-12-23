@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="mihwar_bg">#05080F</color>
-    <color name="mihwar_elev">#0C111C</color>
-    <color name="mihwar_card">#131B2B</color>
-    <color name="mihwar_sheet">#101724</color>
-    <color name="mihwar_tile">#1A2336</color>
-    <color name="mihwar_border">#232E42</color>
-    <color name="mihwar_text">#F3EFE6</color>
-    <color name="mihwar_muted">#8D9BB0</color>
-    <color name="mihwar_accent">#D4B895</color>
-    <color name="mihwar_ok">#6BC49D</color>
-    <color name="mihwar_secret">#9E86D1</color>
-    <color name="mihwar_danger">#E07A7A</color>
+    <!-- Refined Slightly Lighter One UI 7 Slate-Navy Visual Identity -->
+    <color name="mihwar_bg">#131A29</color>
+    <color name="mihwar_elev">#1B2438</color>
+    <color name="mihwar_card">#222E46</color>
+    <color name="mihwar_sheet">#1B2438</color>
+    <color name="mihwar_tile">#273450</color>
+    <color name="mihwar_border">#37486B</color>
+    <color name="mihwar_text">#F5F7FC</color>
+    <color name="mihwar_muted">#B2C0D8</color>
+    <color name="mihwar_accent">#E8CC99</color>
+    <color name="mihwar_blue">#6BA8FF</color>
+    <color name="mihwar_ok">#6BD4A8</color>
+    <color name="mihwar_secret">#B794F4</color>
+    <color name="mihwar_danger">#F08A8A</color>
+    <color name="mihwar_icon_bg">#1D2842</color>
 </resources>

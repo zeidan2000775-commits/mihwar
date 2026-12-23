@@ -103,12 +103,16 @@ object WebViewFactory {
         webChromeClient: WebChromeClient,
         jsBridge: Any,
         onLongClickUrl: (String) -> Unit,
-        onDownloadRequest: (url: String, userAgent: String?, contentDisposition: String?, mimeType: String?) -> Unit
+        onDownloadRequest: (url: String, userAgent: String?, contentDisposition: String?, mimeType: String?) -> Unit,
+        onScrollChanged: (scrollY: Int, oldScrollY: Int) -> Unit = { _, _ -> }
     ): WebView {
         val secret = tab.isSecret
         val policy = buildDefaultSecurityPolicy(secret)
         return WebView(context).apply {
-            setBackgroundColor(Color.parseColor("#05080F"))
+            setBackgroundColor(Color.parseColor("#131A29"))
+            setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+                onScrollChanged(scrollY, oldScrollY)
+            }
             if (secret && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
                 runCatching { WebViewCompat.setProfile(this, SECRET_PROFILE_NAME) }
             }

@@ -131,6 +131,12 @@ class SheetControllers(
                 showMihwarLibrarySheet(activeTab, LibraryFilterTab.ALL)
             }
         )
+        root.addView(
+            SheetUiKit.sheetButton(context, "الوضع العائم (تشغيل مِحْوَر فوق أي تطبيق)") {
+                sheet.dismiss()
+                MihwarFloatingOverlayService.launchOrRequestPermission(context, activeTab?.url)
+            }
+        )
 
         if (!lastClosedTitle.isNullOrBlank()) {
             root.addView(

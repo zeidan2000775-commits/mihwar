@@ -22,7 +22,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AlertDialog
 import org.json.JSONArray
-import java.net.URLDecoder
 
 /**
  * Controller 1: Owns WebViewClient, WebChromeClient, site/OS permission flows,
@@ -55,7 +54,7 @@ class BrowserController(
             val idx = intentUrl.indexOf(marker)
             if (idx == -1) return null
             val encoded = intentUrl.substring(idx + marker.length).substringBefore(";")
-            return runCatching { URLDecoder.decode(encoded.replace("+", "%2B"), "UTF-8") }.getOrNull()
+            return runCatching { Uri.decode(encoded) }.getOrNull()
         }
     }
 
@@ -64,6 +63,7 @@ class BrowserController(
     private var pendingApprovedWebResources: List<String> = emptyList()
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+    private val scrollMemory = ScrollPositionMemory(store)
     var pendingFailedUrl: String? = null
         private set
 
@@ -174,6 +174,8 @@ class BrowserController(
                 dataStore.addHistoryAsync(tab.isSecret, tab.title, url)
                 saveSessionCallback()
                 uiHost.notifyTabsChanged()
+                val savedY = scrollMemory.getSavedScroll(url, tab.isSecret)
+                if (savedY > 0) view?.postDelayed({ view.scrollTo(0, savedY) }, 220L)
             }
             if (AdBlockEngine.enabled && !AdBlockEngine.isWhitelisted(tab.currentPageHost)) {
                 view?.evaluateJavascript(AdBlockEngine.cosmeticAndSkipJs, null)

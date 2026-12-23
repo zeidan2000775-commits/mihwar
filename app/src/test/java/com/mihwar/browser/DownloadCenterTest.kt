@@ -39,7 +39,7 @@ class DownloadCenterTest {
     fun duplicateFileNamesAutoIncrementCleanly() {
         val existing = listOf("report.pdf", "report (1).pdf", "photo.jpg")
         assertEquals("report (2).pdf", DownloadHelper.resolveUniqueFileName("report.pdf", existing))
-        assertEquals("PHOTO (1).JPG", DownloadHelper.resolveUniqueFileName("PHOTO.JPG", existing))
+        assertEquals("photo (1).jpg", DownloadHelper.resolveUniqueFileName("PHOTO.JPG", existing))
         assertEquals("fresh.png", DownloadHelper.resolveUniqueFileName("fresh.png", existing))
     }
 

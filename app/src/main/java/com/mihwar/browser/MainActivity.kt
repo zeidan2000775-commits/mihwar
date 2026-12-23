@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity(), BrowserUiHost, BrowserNavigator {
     private var customFullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private var pendingSecretAction: (() -> Unit)? = null
     private var lastBackPressAt = 0L
+    private lateinit var gestureBinder: BrowserGestureBinder
 
     private val deviceAuthLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
@@ -116,6 +117,7 @@ class MainActivity : AppCompatActivity(), BrowserUiHost, BrowserNavigator {
         dataStore = BrowserDataStore(db, store).apply { runMigrationAsync() }
         sitePerms = SitePermissionsManager(store)
         tabManager = TabManager(store)
+        gestureBinder = BrowserGestureBinder(binding.addressBarRow, ScrollPositionMemory(store))
 
         settingsController = SettingsController(this, store, secureStore, sitePerms, dataStore, this).apply { loadAll() }
         shieldController = ShieldController(this, store, this).apply { loadPersisted() }
@@ -144,6 +146,9 @@ class MainActivity : AppCompatActivity(), BrowserUiHost, BrowserNavigator {
                     onLongClickUrl = ::showLinkContextMenu,
                     onDownloadRequest = { url, ua, cd, mime ->
                         downloadController.startSmartDownload(url, cd, mime, ua, tab.url, tab.isSecret, tab)
+                    },
+                    onScrollChanged = { scrollY, oldScrollY ->
+                        gestureBinder.onWebScroll(tab, scrollY, oldScrollY)
                     }
                 )
             }
@@ -282,9 +287,10 @@ class MainActivity : AppCompatActivity(), BrowserUiHost, BrowserNavigator {
 
         binding.swipeRefresh.setColorSchemeColors(Color.parseColor("#E6C896"))
         binding.swipeRefresh.setProgressBackgroundColorSchemeColor(Color.parseColor("#131C30"))
+        gestureBinder.attachAddressBarSwipes(resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL, ::openTabSwitcher, { if (tabManager.tabs.size > 1) switchToTab((tabManager.activeIndex + 1) % tabManager.tabs.size) }, { if (tabManager.tabs.size > 1) switchToTab((tabManager.activeIndex - 1 + tabManager.tabs.size) % tabManager.tabs.size) })
         binding.swipeRefresh.setOnChildScrollUpCallback { _, _ ->
             val wv = tabController.activeTab()?.webView ?: return@setOnChildScrollUpCallback false
-            wv.canScrollVertically(-1) || wv.scrollY > 0
+            wv.canScrollVertically(-1) || !BrowserGestureEngine.canPullToRefresh(wv.scrollY)
         }
         binding.swipeRefresh.setOnRefreshListener {
             tabController.activeTab()?.webView?.reload() ?: run { binding.swipeRefresh.isRefreshing = false }
@@ -361,7 +367,7 @@ class MainActivity : AppCompatActivity(), BrowserUiHost, BrowserNavigator {
     override fun showWebContainer() {
         binding.nativeHomeScroll.visibility = View.GONE
         binding.swipeRefresh.visibility = View.VISIBLE
-        binding.addressBarRow.visibility = View.VISIBLE
+        gestureBinder.resetChromeVisible()
         tabController.setHomeVisibleState(false)
         refreshAllBadges(); updateNavButtons()
     }
